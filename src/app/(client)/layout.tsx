@@ -1,0 +1,175 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
+import {
+  LayoutDashboard,
+  Package,
+  MapPin,
+  User,
+  FileText,
+  Settings,
+  AlertCircle,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
+import { ROUTES } from '@/constants/routes';
+import { Logo } from '@/components/shared/Logo';
+
+const NAV_ITEMS = [
+  { label: 'Dashboard', href: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard },
+  { label: 'Orders', href: ROUTES.CLIENT_ORDERS, icon: Package },
+  { label: 'Track Shipment', href: ROUTES.CLIENT_TRACK, icon: MapPin },
+  { label: 'Profile', href: ROUTES.CLIENT_PROFILE, icon: User },
+  { label: 'KYC Verification', href: ROUTES.KYC, icon: FileText },
+  { label: 'Settings', href: ROUTES.CLIENT_SETTINGS, icon: Settings },
+];
+
+export default function ClientLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user, setAuth, clearAuth } = useAuthStore();
+  const [hydrated, setHydrated] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => { setHydrated(true); }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!user) { router.replace(ROUTES.LOGIN); return; }
+    if (user.role !== 'end_client') { router.replace(ROUTES.ADMIN_DASHBOARD); return; }
+    // Refresh user data so profile fields (name, mobile, status) are always current
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (!token) return;
+    import('@/services/authService').then(({ authService }) =>
+      authService.getMe().then(({ user: fresh }) => setAuth(fresh, token)).catch(() => {})
+    );
+  }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Close sidebar on route change (mobile)
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
+
+  if (!hydrated || !user || user.role !== 'end_client') return null;
+
+  const handleLogout = async () => {
+    try {
+      const { authService } = await import('@/services/authService');
+      await authService.logout();
+    } finally {
+      clearAuth();
+      router.push(ROUTES.LOGIN);
+    }
+  };
+
+  const SidebarContent = () => (
+    <>
+      <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+        <Logo />
+        <button
+          onClick={() => setSidebarOpen(false)}
+          className="lg:hidden text-gray-400 hover:text-gray-600"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <nav className="flex-1 p-3 overflow-y-auto">
+        <ul className="space-y-0.5">
+          {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-brand-light text-brand'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  }`}
+                >
+                  <Icon size={16} className="shrink-0" />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="border-t border-gray-100 p-4">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
+            {user.name ? user.name[0] : user.email[0]}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900 truncate">
+              {user.name || user.email}
+            </p>
+            <p className="text-xs text-gray-400 capitalize">{user.status}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+            aria-label="Sign out"
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen bg-gray-50 overflow-hidden">
+      {/* Mobile backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar — overlay on mobile, inline on desktop */}
+      <aside
+        className={`
+          fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col
+          transition-transform duration-200 ease-in-out
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+          lg:relative lg:translate-x-0 lg:z-auto lg:w-60
+        `}
+      >
+        <SidebarContent />
+      </aside>
+
+      {/* Main area */}
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        {/* KYC banner */}
+        {user.status !== 'approved' && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-start gap-2 text-sm text-amber-800 shrink-0">
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <span>
+              Your account is pending KYC verification. You can browse but won&apos;t be able to place orders until approved.
+            </span>
+          </div>
+        )}
+
+        {/* Mobile topbar */}
+        <header className="h-14 shrink-0 border-b border-gray-100 bg-white flex items-center px-4 gap-3 lg:hidden">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="text-gray-500 hover:text-gray-700"
+            aria-label="Open menu"
+          >
+            <Menu size={20} />
+          </button>
+          <Logo size="sm" />
+        </header>
+
+        <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}

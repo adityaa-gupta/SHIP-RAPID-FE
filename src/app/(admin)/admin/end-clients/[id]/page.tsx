@@ -1,0 +1,306 @@
+'use client';
+
+import { use, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { ArrowLeft, ExternalLink, Download, X } from 'lucide-react';
+import { kycService } from '@/services/kycService';
+import { extractApiError } from '@/utils/apiError';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Button } from '@/components/ui/Button';
+import { BUSINESS_TYPE_LABELS, DOC_LABELS, type KycStatus } from '@/types/kyc';
+import { ROUTES } from '@/constants/routes';
+
+function InfoRow({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col sm:flex-row sm:gap-2 text-sm py-2 border-b border-gray-50 last:border-0">
+      <span className="text-gray-400 text-xs sm:text-sm sm:text-gray-500 sm:w-44 sm:shrink-0">{label}</span>
+      <span className="text-gray-900">{value}</span>
+    </div>
+  );
+}
+
+function ReviewModal({
+  action,
+  onConfirm,
+  onClose,
+  loading,
+}: {
+  action: 'approved' | 'rejected' | 'on_hold';
+  onConfirm: (note: string) => void;
+  onClose: () => void;
+  loading: boolean;
+}) {
+  const [note, setNote] = useState('');
+  const labels = { approved: 'Approve', rejected: 'Reject', on_hold: 'Put On Hold' };
+  const colors = {
+    approved: 'bg-green-600 hover:bg-green-700',
+    rejected: 'bg-red-600 hover:bg-red-700',
+    on_hold: 'bg-amber-500 hover:bg-amber-600',
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-gray-900">{labels[action]} KYC</h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            Note for end-client {action !== 'approved' ? '(required)' : '(optional)'}
+          </label>
+          <textarea
+            rows={3}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={
+              action === 'approved'
+                ? 'Congratulations message or additional info...'
+                : 'Reason for rejection / what needs to be corrected...'
+            }
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
+          />
+        </div>
+        <div className="flex justify-end gap-3">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => onConfirm(note)}
+            disabled={loading || (action !== 'approved' && !note.trim())}
+            className={`px-4 py-2 text-sm text-white rounded-lg transition-colors disabled:opacity-50 ${colors[action]}`}
+          >
+            {loading ? 'Saving...' : `Confirm ${labels[action]}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatDate(iso?: string) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export default function KycDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [modalAction, setModalAction] = useState<'approved' | 'rejected' | 'on_hold' | null>(null);
+
+  const { data: kyc, isLoading, isError } = useQuery({
+    queryKey: ['kyc-detail', id],
+    queryFn: () => kycService.getKycById(id),
+  });
+
+  const { mutate: review, isPending } = useMutation({
+    mutationFn: ({ status, reviewNote }: { status: KycStatus; reviewNote?: string }) =>
+      kycService.reviewKyc(id, { status, reviewNote }),
+    onSuccess: () => {
+      toast.success('KYC review saved.');
+      queryClient.invalidateQueries({ queryKey: ['kyc-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['kyc-list'] });
+      setModalAction(null);
+    },
+    onError: (err) => toast.error(extractApiError(err)),
+  });
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+
+  const downloadDoc = async (doc: { filePath: string; type: string; label: string; originalName: string }) => {
+    const url = `${apiUrl}/${doc.filePath}`;
+    const ext = doc.originalName.includes('.') ? doc.originalName.slice(doc.originalName.lastIndexOf('.')) : '';
+    const docLabel = DOC_LABELS[doc.type] || doc.label;
+    const filename = `${kyc?.name ?? 'client'}-${docLabel}${ext}`;
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      toast.error('Failed to download document');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 w-full">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-32 bg-gray-100 rounded-xl animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError || !kyc) {
+    return (
+      <div className="text-center py-20 text-sm text-gray-500">
+        Failed to load KYC. <button onClick={() => router.back()} className="text-brand underline">Go back</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => router.push(ROUTES.ADMIN_END_CLIENTS)}
+          className="text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold text-gray-900">{kyc.businessName}</h1>
+            <StatusBadge status={kyc.status} />
+          </div>
+          <p className="text-sm text-gray-500 mt-0.5">Submitted {formatDate(kyc.submittedAt)}</p>
+        </div>
+      </div>
+
+      {/* Review note */}
+      {kyc.reviewNote && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
+          <p className="font-medium mb-1">Review note</p>
+          <p>{kyc.reviewNote}</p>
+          {kyc.reviewedAt && <p className="text-xs mt-2 text-amber-600">Reviewed {formatDate(kyc.reviewedAt)}</p>}
+        </div>
+      )}
+
+      {/* Contact */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Contact</p>
+        <InfoRow label="Name" value={kyc.name} />
+        <InfoRow label="Email" value={kyc.email} />
+        <InfoRow label="Mobile" value={kyc.mobile} />
+        {kyc.alternateEmails?.length > 0 && (
+          <InfoRow label="Alternate Emails" value={kyc.alternateEmails.join(', ')} />
+        )}
+        {kyc.alternateMobiles?.length > 0 && (
+          <InfoRow label="Alternate Mobiles" value={kyc.alternateMobiles.join(', ')} />
+        )}
+        <InfoRow label="Address" value={[kyc.address.line1, kyc.address.line2, kyc.address.city, kyc.address.state, kyc.address.pincode, kyc.address.country].filter(Boolean).join(', ')} />
+      </div>
+
+      {/* Business */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Business</p>
+        <InfoRow label="Type" value={BUSINESS_TYPE_LABELS[kyc.businessType]} />
+        <InfoRow label="Business Name" value={kyc.businessName} />
+        <InfoRow label="PAN" value={kyc.pan} />
+        <InfoRow label="GSTIN" value={kyc.gstin} />
+        <InfoRow label="Aadhaar Last 4" value={kyc.aadhaarLast4} />
+        <InfoRow label="TAN" value={kyc.tan} />
+        <InfoRow label="IEC" value={kyc.iec} />
+        <InfoRow label="Ad Code" value={kyc.adCode} />
+      </div>
+
+      {/* Bank */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Bank Details</p>
+        <InfoRow label="Account Number" value={kyc.bankAccountNumber} />
+        <InfoRow label="IFSC" value={kyc.bankIfsc} />
+        <InfoRow label="Bank Name" value={kyc.bankName} />
+      </div>
+
+      {/* Documents */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Documents</p>
+        {kyc.documents.length === 0 ? (
+          <p className="text-sm text-gray-400">No documents uploaded.</p>
+        ) : (
+          <div className="space-y-2">
+            {kyc.documents.map((doc, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-2 text-sm py-2 border-b border-gray-50 last:border-0"
+              >
+                <span className="font-medium text-gray-700 w-44 shrink-0">
+                  {DOC_LABELS[doc.type] || doc.label}
+                </span>
+                <span className="text-gray-500 truncate flex-1">{doc.originalName}</span>
+                <a
+                  href={`${apiUrl}/${doc.filePath}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="View"
+                  className="shrink-0 text-gray-400 hover:text-brand transition-colors"
+                >
+                  <ExternalLink size={14} />
+                </a>
+                <button
+                  type="button"
+                  title={`Download as ${kyc.name}-${DOC_LABELS[doc.type] || doc.label}`}
+                  onClick={() => downloadDoc(doc)}
+                  className="shrink-0 text-gray-400 hover:text-brand transition-colors"
+                >
+                  <Download size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Review actions */}
+      {kyc.status !== 'approved' && (
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-4">Review Action</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setModalAction('approved')}
+              className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors text-center"
+            >
+              Approve
+            </button>
+            <button
+              onClick={() => setModalAction('on_hold')}
+              className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition-colors text-center"
+            >
+              On Hold
+            </button>
+            <button
+              onClick={() => setModalAction('rejected')}
+              className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors text-center"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal */}
+      {modalAction && (
+        <ReviewModal
+          action={modalAction}
+          loading={isPending}
+          onClose={() => setModalAction(null)}
+          onConfirm={(note) => review({ status: modalAction, reviewNote: note })}
+        />
+      )}
+    </div>
+  );
+}

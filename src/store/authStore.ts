@@ -1,0 +1,43 @@
+'use client';
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { User } from '@/types/auth';
+
+interface AuthState {
+  user: User | null;
+  accessToken: string | null;
+  setAuth: (user: User, accessToken: string) => void;
+  clearAuth: () => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      accessToken: null,
+
+      setAuth: (user, accessToken) => {
+        // Keep the standalone key that the axios interceptor reads
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', accessToken);
+        }
+        set({ user, accessToken });
+      },
+
+      clearAuth: () => {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('accessToken');
+        }
+        set({ user: null, accessToken: null });
+      },
+    }),
+    {
+      name: 'auth-store',
+      partialize: (state) => ({
+        user: state.user,
+        accessToken: state.accessToken,
+      }),
+    },
+  ),
+);
