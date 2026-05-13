@@ -43,4 +43,12 @@ export const authService = {
     );
     return res.data.data!;
   },
+
+  forgotPassword: async (email: string): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email });
+  },
+
+  resetPassword: async (token: string, newPassword: string): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, { token, newPassword });
+  },
 };

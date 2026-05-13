@@ -1,72 +1,104 @@
-'use client';
+"use client";
 
-import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { Plus, X, CheckCircle, AlertCircle, Clock, ExternalLink } from 'lucide-react';
-import { useAuthStore } from '@/store/authStore';
-import { kycService } from '@/services/kycService';
-import { extractApiError } from '@/utils/apiError';
-import { ROUTES } from '@/constants/routes';
+import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Plus,
+  X,
+  CheckCircle,
+  AlertCircle,
+  Clock,
+  ExternalLink,
+} from "lucide-react";
+import { useAuthStore } from "@/store/authStore";
+import { kycService } from "@/services/kycService";
+import { extractApiError } from "@/utils/apiError";
+import { ROUTES } from "@/constants/routes";
 import {
   REQUIRED_DOCS,
   DOC_LABELS,
   BUSINESS_TYPE_LABELS,
   type BusinessType,
   type Kyc,
-} from '@/types/kyc';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { StatusBadge } from '@/components/shared/StatusBadge';
+} from "@/types/kyc";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 
 // ─── Zod schema for text fields ──────────────────────────────────────────────
 const kycSchema = z.object({
-  addressLine1: z.string().min(1, 'Address is required'),
+  addressLine1: z.string().min(1, "Address is required"),
   addressLine2: z.string().optional(),
-  addressCity: z.string().min(1, 'City is required'),
-  addressState: z.string().min(1, 'State is required'),
-  addressPincode: z.string().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode'),
-  addressCountry: z.string().min(1, 'Country is required'),
-  businessName: z.string().min(2, 'Business name is required'),
+  addressCity: z.string().min(1, "City is required"),
+  addressState: z.string().min(1, "State is required"),
+  addressPincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
+  addressCountry: z.string().min(1, "Country is required"),
+  businessName: z.string().min(2, "Business name is required"),
   businessType: z.enum([
-    'domestic_individual',
-    'domestic_company',
-    'international_individual',
-    'international_company',
+    "domestic_individual",
+    "domestic_company",
+    "international_individual",
+    "international_company",
   ]),
   gstin: z.string().optional(),
-  pan: z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN (e.g. ABCDE1234F)'),
-  aadhaarLast4: z.string().regex(/^\d{4}$/, 'Enter last 4 digits of Aadhaar'),
+  pan: z
+    .string()
+    .regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, "Invalid PAN (e.g. ABCDE1234F)"),
+  aadhaarLast4: z.string().regex(/^\d{4}$/, "Enter last 4 digits of Aadhaar"),
   tan: z.string().optional(),
   iec: z.string().optional(),
   adCode: z.string().optional(),
-  bankAccountNumber: z.string().min(9, 'Enter a valid account number').max(18),
-  bankIfsc: z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC (e.g. SBIN0123456)'),
-  bankName: z.string().min(2, 'Bank name is required'),
+  bankAccountNumber: z.string().min(9, "Enter a valid account number").max(18),
+  bankIfsc: z
+    .string()
+    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Invalid IFSC (e.g. SBIN0123456)"),
+  bankName: z.string().min(2, "Bank name is required"),
 });
 type KycFormValues = z.infer<typeof kycSchema>;
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+  subtitle,
+}: {
+  title: string;
+  children: React.ReactNode;
+  subtitle?: string;
+}) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-      <div className="px-4 sm:px-6 py-4 border-b border-gray-100">
-        <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{title}</h2>
+    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden h-fit">
+      <div className="px-4 py-3.5 border-b border-gray-100">
+        <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wide">{title}</h2>
+        {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
       </div>
-      <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>
+      <div className="p-4 space-y-3">
+        {children}
+      </div>
     </div>
   );
 }
 
-function ReadOnlyField({ label, value, note }: { label: string; value: string; note?: string }) {
+function ReadOnlyField({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+}) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+        {label}
+      </label>
       <div className="flex items-center h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-500 select-none">
         {value}
       </div>
@@ -92,64 +124,48 @@ function DocSlot({
   const displayName = selectedFile
     ? selectedFile.name
     : existingDoc
-    ? existingDoc.originalName
-    : null;
+      ? existingDoc.originalName
+      : null;
 
   return (
-    <div className="col-span-1 sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
-      <span className="text-xs font-medium text-gray-600 w-full sm:w-44 shrink-0">{label} *</span>
-      <div className="flex-1 flex items-center gap-2 min-w-0">
-        {displayName ? (
-          <>
-            <span className="text-xs text-green-700 bg-green-50 px-2 py-1 rounded truncate max-w-xs">
-              {displayName}
-            </span>
-            {existingDoc && !selectedFile && (
-              <a
-                href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/${existingDoc.filePath}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand hover:underline text-xs flex items-center gap-1"
-              >
-                <ExternalLink size={12} /> View
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                onFileChange(docType, null);
-                if (inputRef.current) inputRef.current.value = '';
-              }}
-              className="text-gray-400 hover:text-red-500 transition-colors"
-            >
-              <X size={14} />
-            </button>
-          </>
-        ) : (
-          <span className="text-xs text-gray-400">No file selected</span>
-        )}
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-gray-700">{label} *</span>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="shrink-0 text-xs px-2.5 py-1 rounded-md border border-gray-300 hover:border-brand hover:text-brand transition-colors"
+        >
+          {existingDoc && !selectedFile ? 'Replace' : 'Choose file'}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="shrink-0 text-xs px-3 py-1.5 rounded-lg border border-gray-300 hover:border-brand hover:text-brand transition-colors"
-      >
-        {existingDoc && !selectedFile ? 'Replace' : 'Choose file'}
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".jpg,.jpeg,.png,.pdf"
-        className="hidden"
-        onChange={(e) => onFileChange(docType, e.target.files?.[0] ?? null)}
-      />
+      {displayName ? (
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded truncate flex-1">
+            {displayName}
+          </span>
+          {existingDoc && !selectedFile && (
+            <a href={existingDoc.filePath} target="_blank" rel="noopener noreferrer" className="text-brand shrink-0">
+              <ExternalLink size={12} />
+            </a>
+          )}
+          <button type="button" onClick={() => { onFileChange(docType, null); if (inputRef.current) inputRef.current.value = ''; }}
+            className="text-gray-400 hover:text-red-500 transition-colors shrink-0">
+            <X size={12} />
+          </button>
+        </div>
+      ) : (
+        <p className="text-xs text-gray-400">No file selected</p>
+      )}
+      <input ref={inputRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden"
+        onChange={(e) => onFileChange(docType, e.target.files?.[0] ?? null)} />
     </div>
   );
 }
 
 // ─── Read-only view after approval ───────────────────────────────────────────
 function ApprovedView({ kyc }: { kyc: Kyc }) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm">
@@ -157,12 +173,45 @@ function ApprovedView({ kyc }: { kyc: Kyc }) {
         <span>Your KYC is verified. You can now place orders.</span>
       </div>
       <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-3 text-sm">
-        <p><span className="font-medium text-gray-700 w-40 inline-block">Business:</span> {kyc.businessName}</p>
-        <p><span className="font-medium text-gray-700 w-40 inline-block">Type:</span> {BUSINESS_TYPE_LABELS[kyc.businessType]}</p>
-        <p><span className="font-medium text-gray-700 w-40 inline-block">PAN:</span> {kyc.pan}</p>
-        {kyc.gstin && <p><span className="font-medium text-gray-700 w-40 inline-block">GSTIN:</span> {kyc.gstin}</p>}
-        <p><span className="font-medium text-gray-700 w-40 inline-block">Address:</span> {kyc.address.line1}, {kyc.address.city}, {kyc.address.state} — {kyc.address.pincode}</p>
-        <p><span className="font-medium text-gray-700 w-40 inline-block">Bank:</span> {kyc.bankName} · {kyc.bankIfsc}</p>
+        <p>
+          <span className="font-medium text-gray-700 w-40 inline-block">
+            Business:
+          </span>{" "}
+          {kyc.businessName}
+        </p>
+        <p>
+          <span className="font-medium text-gray-700 w-40 inline-block">
+            Type:
+          </span>{" "}
+          {BUSINESS_TYPE_LABELS[kyc.businessType]}
+        </p>
+        <p>
+          <span className="font-medium text-gray-700 w-40 inline-block">
+            PAN:
+          </span>{" "}
+          {kyc.pan}
+        </p>
+        {kyc.gstin && (
+          <p>
+            <span className="font-medium text-gray-700 w-40 inline-block">
+              GSTIN:
+            </span>{" "}
+            {kyc.gstin}
+          </p>
+        )}
+        <p>
+          <span className="font-medium text-gray-700 w-40 inline-block">
+            Address:
+          </span>{" "}
+          {kyc.address.line1}, {kyc.address.city}, {kyc.address.state} —{" "}
+          {kyc.address.pincode}
+        </p>
+        <p>
+          <span className="font-medium text-gray-700 w-40 inline-block">
+            Bank:
+          </span>{" "}
+          {kyc.bankName} · {kyc.bankIfsc}
+        </p>
       </div>
       {kyc.documents.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-100 p-6">
@@ -193,14 +242,16 @@ export default function KycPage() {
   const queryClient = useQueryClient();
 
   const { data: kyc, isLoading } = useQuery({
-    queryKey: ['kyc-me'],
+    queryKey: ["kyc-me"],
     queryFn: kycService.getMyKyc,
     enabled: !!user,
   });
 
   // File state
   const [docFiles, setDocFiles] = useState<Record<string, File | null>>({});
-  const [extraDocs, setExtraDocs] = useState<{ id: string; label: string; file: File | null }[]>([]);
+  const [extraDocs, setExtraDocs] = useState<
+    { id: string; label: string; file: File | null }[]
+  >([]);
 
   // Alternate contacts
   const [alternateEmails, setAlternateEmails] = useState<string[]>([]);
@@ -218,25 +269,25 @@ export default function KycPage() {
   } = useForm<KycFormValues>({
     resolver: zodResolver(kycSchema),
     defaultValues: {
-      addressCountry: 'India',
-      businessType: 'domestic_individual',
+      addressCountry: "India",
+      businessType: "domestic_individual",
     },
     values: kyc
       ? {
           addressLine1: kyc.address.line1,
-          addressLine2: kyc.address.line2 ?? '',
+          addressLine2: kyc.address.line2 ?? "",
           addressCity: kyc.address.city,
           addressState: kyc.address.state,
           addressPincode: kyc.address.pincode,
           addressCountry: kyc.address.country,
           businessName: kyc.businessName,
           businessType: kyc.businessType,
-          gstin: kyc.gstin ?? '',
+          gstin: kyc.gstin ?? "",
           pan: kyc.pan,
           aadhaarLast4: kyc.aadhaarLast4,
-          tan: kyc.tan ?? '',
-          iec: kyc.iec ?? '',
-          adCode: kyc.adCode ?? '',
+          tan: kyc.tan ?? "",
+          iec: kyc.iec ?? "",
+          adCode: kyc.adCode ?? "",
           bankAccountNumber: kyc.bankAccountNumber,
           bankIfsc: kyc.bankIfsc,
           bankName: kyc.bankName,
@@ -244,7 +295,7 @@ export default function KycPage() {
       : undefined,
   });
 
-  const businessType = watch('businessType') as BusinessType;
+  const businessType = watch("businessType") as BusinessType;
   const requiredDocTypes = REQUIRED_DOCS[businessType] ?? [];
 
   const handleDocFile = (type: string, file: File | null) => {
@@ -252,7 +303,10 @@ export default function KycPage() {
   };
 
   const addExtraDoc = () => {
-    setExtraDocs((prev) => [...prev, { id: crypto.randomUUID(), label: '', file: null }]);
+    setExtraDocs((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), label: "", file: null },
+    ]);
   };
 
   const removeExtraDoc = (id: string) => {
@@ -261,7 +315,7 @@ export default function KycPage() {
 
   const onSubmit = async (data: KycFormValues) => {
     if (!user?.name || !user?.mobile) {
-      toast.error('Please set your name and mobile number in Profile first.');
+      toast.error("Please set your name and mobile number in Profile first.");
       router.push(ROUTES.CLIENT_PROFILE);
       return;
     }
@@ -276,8 +330,8 @@ export default function KycPage() {
       });
 
       // Alternate contacts
-      alternateEmails.forEach((e) => fd.append('alternateEmails', e));
-      alternateMobiles.forEach((m) => fd.append('alternateMobiles', m));
+      alternateEmails.forEach((e) => fd.append("alternateEmails", e));
+      alternateMobiles.forEach((m) => fd.append("alternateMobiles", m));
 
       // Required doc files
       requiredDocTypes.forEach((type) => {
@@ -294,8 +348,8 @@ export default function KycPage() {
       });
 
       await kycService.submitKyc(fd);
-      await queryClient.invalidateQueries({ queryKey: ['kyc-me'] });
-      toast.success('KYC submitted — we\'ll review within 24 hours.');
+      await queryClient.invalidateQueries({ queryKey: ["kyc-me"] });
+      toast.success("KYC submitted — we'll review within 24 hours.");
       setEditMode(false);
       setDocFiles({});
       setExtraDocs([]);
@@ -318,13 +372,16 @@ export default function KycPage() {
     );
   }
 
-  const showForm = !kyc || kyc.status === 'rejected' || kyc.status === 'on_hold' || editMode;
+  const showForm =
+    !kyc || kyc.status === "rejected" || kyc.status === "on_hold" || editMode;
 
   return (
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">KYC Verification</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            KYC Verification
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
             Submit your business and identity documents for verification.
           </p>
@@ -337,32 +394,38 @@ export default function KycPage() {
         <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm">
           <AlertCircle size={16} className="shrink-0" />
           <span>
-            Please set your name and mobile number in{' '}
-            <button onClick={() => router.push(ROUTES.CLIENT_PROFILE)} className="font-medium underline">
+            Please set your name and mobile number in{" "}
+            <button
+              onClick={() => router.push(ROUTES.CLIENT_PROFILE)}
+              className="font-medium underline"
+            >
               Profile
-            </button>{' '}
+            </button>{" "}
             before submitting KYC.
           </span>
         </div>
       )}
 
       {/* Review note for rejected/on_hold */}
-      {kyc?.reviewNote && (kyc.status === 'rejected' || kyc.status === 'on_hold') && (
-        <div className={`flex items-start gap-3 p-4 rounded-xl border text-sm ${
-          kyc.status === 'rejected'
-            ? 'bg-red-50 border-red-200 text-red-800'
-            : 'bg-amber-50 border-amber-200 text-amber-800'
-        }`}>
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium mb-1">Admin note:</p>
-            <p>{kyc.reviewNote}</p>
+      {kyc?.reviewNote &&
+        (kyc.status === "rejected" || kyc.status === "on_hold") && (
+          <div
+            className={`flex items-start gap-3 p-4 rounded-xl border text-sm ${
+              kyc.status === "rejected"
+                ? "bg-red-50 border-red-200 text-red-800"
+                : "bg-amber-50 border-amber-200 text-amber-800"
+            }`}
+          >
+            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium mb-1">Admin note:</p>
+              <p>{kyc.reviewNote}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Submitted — read-only with update option */}
-      {kyc?.status === 'submitted' && !editMode && (
+      {kyc?.status === "submitted" && !editMode && (
         <div className="flex items-center gap-3 p-4 bg-blue-50 border border-blue-200 rounded-xl text-blue-800 text-sm">
           <Clock size={16} className="shrink-0" />
           <span className="flex-1">Your KYC is under review.</span>
@@ -376,221 +439,135 @@ export default function KycPage() {
       )}
 
       {/* Approved — read-only view */}
-      {kyc?.status === 'approved' && <ApprovedView kyc={kyc} />}
-
+      {kyc?.status === "approved" && <ApprovedView kyc={kyc} />}
       {/* KYC Form */}
       {showForm && (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* ── Section 1: Contact Info ── */}
-          <Section title="Contact Info">
-            <div className="col-span-1 sm:col-span-2">
-              <ReadOnlyField
-                label="Email"
-                value={user.email}
-                note="Managed in Profile. Cannot be changed here."
-              />
-            </div>
-            {alternateEmails.map((email, i) => (
-              <div key={i} className="col-span-2 flex items-end gap-2">
-                <div className="flex-1">
-                  <Input
-                    label={i === 0 ? 'Alternate Email' : ''}
-                    type="email"
-                    placeholder="alternate@email.com"
-                    value={email}
-                    onChange={(e) => {
-                      const copy = [...alternateEmails];
-                      copy[i] = e.target.value;
-                      setAlternateEmails(copy);
-                    }}
-                  />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {/* 3-column grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+
+            {/* ── Col 1: Contact Info ── */}
+            <Section title="Contact Info">
+              <ReadOnlyField label="Email" value={user.email} note="Cannot be changed here." />
+              {alternateEmails.map((email, i) => (
+                <div key={i} className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Input label={i === 0 ? 'Alternate Email' : ''} type="email"
+                      placeholder="alternate@email.com" value={email}
+                      onChange={(e) => { const c = [...alternateEmails]; c[i] = e.target.value; setAlternateEmails(c); }} />
+                  </div>
+                  <button type="button" onClick={() => setAlternateEmails((p) => p.filter((_, j) => j !== i))}
+                    className="mb-0.5 text-gray-400 hover:text-red-500"><X size={15} /></button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAlternateEmails((p) => p.filter((_, j) => j !== i))}
-                  className="mb-0.5 text-gray-400 hover:text-red-500"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setAlternateEmails((p) => [...p, ''])}
-              className="col-span-2 flex items-center gap-1.5 text-xs text-brand hover:underline w-fit"
-            >
-              <Plus size={13} /> Add alternate email
-            </button>
-
-            <div className="col-span-1 sm:col-span-2">
-              <ReadOnlyField
-                label="Name"
-                value={user.name || 'Not set — go to Profile'}
-                note="Managed in Profile."
-              />
-            </div>
-
-            <div className="col-span-1 sm:col-span-2">
-              <ReadOnlyField
-                label="Mobile"
-                value={user.mobile || 'Not set — go to Profile'}
-                note="Managed in Profile."
-              />
-            </div>
-            {alternateMobiles.map((mob, i) => (
-              <div key={i} className="col-span-2 flex items-end gap-2">
-                <div className="flex-1">
-                  <Input
-                    label={i === 0 ? 'Alternate Mobile' : ''}
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="10-digit mobile"
-                    value={mob}
-                    onChange={(e) => {
-                      const copy = [...alternateMobiles];
-                      copy[i] = e.target.value;
-                      setAlternateMobiles(copy);
-                    }}
-                  />
+              ))}
+              <button type="button" onClick={() => setAlternateEmails((p) => [...p, ''])}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit">
+                <Plus size={13} /> Add alternate email
+              </button>
+              <ReadOnlyField label="Name" value={user.name || 'Not set — go to Profile'} note="Managed in Profile." />
+              <ReadOnlyField label="Mobile" value={user.mobile || 'Not set — go to Profile'} note="Managed in Profile." />
+              {alternateMobiles.map((mob, i) => (
+                <div key={i} className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Input label={i === 0 ? 'Alternate Mobile' : ''} type="tel" inputMode="numeric"
+                      maxLength={10} placeholder="10-digit mobile" value={mob}
+                      onChange={(e) => { const c = [...alternateMobiles]; c[i] = e.target.value; setAlternateMobiles(c); }} />
+                  </div>
+                  <button type="button" onClick={() => setAlternateMobiles((p) => p.filter((_, j) => j !== i))}
+                    className="mb-0.5 text-gray-400 hover:text-red-500"><X size={15} /></button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAlternateMobiles((p) => p.filter((_, j) => j !== i))}
-                  className="mb-0.5 text-gray-400 hover:text-red-500"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setAlternateMobiles((p) => [...p, ''])}
-              className="col-span-2 flex items-center gap-1.5 text-xs text-brand hover:underline w-fit"
-            >
-              <Plus size={13} /> Add alternate mobile
-            </button>
-
-            <div className="col-span-1 sm:col-span-2">
-              <Input label="Address Line 1" placeholder="House / Flat / Street" error={errors.addressLine1?.message} {...register('addressLine1')} />
-            </div>
-            <div className="col-span-1 sm:col-span-2">
+              ))}
+              <button type="button" onClick={() => setAlternateMobiles((p) => [...p, ''])}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit">
+                <Plus size={13} /> Add alternate mobile
+              </button>
+              <Input label="Address Line 1" placeholder="House / Flat / Street"
+                error={errors.addressLine1?.message} {...register('addressLine1')} />
               <Input label="Address Line 2" placeholder="Area / Landmark (optional)" {...register('addressLine2')} />
-            </div>
-            <Input label="City" placeholder="City" error={errors.addressCity?.message} {...register('addressCity')} />
-            <Input label="State" placeholder="State" error={errors.addressState?.message} {...register('addressState')} />
-            <Input label="Pincode" placeholder="6-digit pincode" inputMode="numeric" maxLength={6} error={errors.addressPincode?.message} {...register('addressPincode')} />
-            <Input label="Country" placeholder="Country" error={errors.addressCountry?.message} {...register('addressCountry')} />
-          </Section>
-
-          {/* ── Section 2: Business Details ── */}
-          <Section title="Business Details">
-            <div className="col-span-1 sm:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Business Type *</label>
-              <select
-                {...register('businessType')}
-                className="w-full h-10 px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
-              >
-                {(Object.entries(BUSINESS_TYPE_LABELS) as [BusinessType, string][]).map(([val, label]) => (
-                  <option key={val} value={val}>{label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="col-span-1 sm:col-span-2">
-              <Input label="Business Name" placeholder="Registered business name" error={errors.businessName?.message} {...register('businessName')} />
-            </div>
-            <Input label="PAN" placeholder="ABCDE1234F" className="uppercase" error={errors.pan?.message} {...register('pan')} />
-            <Input label="Aadhaar Last 4 Digits" placeholder="1234" inputMode="numeric" maxLength={4} error={errors.aadhaarLast4?.message} {...register('aadhaarLast4')} />
-            <div className="col-span-1 sm:col-span-2">
-              <Input label="GSTIN" placeholder="22AAAAA0000A1Z5 (optional for Domestic Individual)" error={errors.gstin?.message} {...register('gstin')} />
-            </div>
-            {(businessType === 'domestic_company' || businessType === 'international_company' || businessType === 'international_individual') && (
-              <div className="col-span-1 sm:col-span-2">
-                <Input label="TAN" placeholder="TAN number" error={errors.tan?.message} {...register('tan')} />
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="City" placeholder="City" error={errors.addressCity?.message} {...register('addressCity')} />
+                <Input label="State" placeholder="State" error={errors.addressState?.message} {...register('addressState')} />
               </div>
-            )}
-            {businessType === 'international_company' && (
-              <>
-                <Input label="IEC" placeholder="IEC number" error={errors.iec?.message} {...register('iec')} />
-                <Input label="Ad Code" placeholder="Ad code" error={errors.adCode?.message} {...register('adCode')} />
-              </>
-            )}
-            <Input label="Bank Account Number" placeholder="Account number" error={errors.bankAccountNumber?.message} {...register('bankAccountNumber')} />
-            <Input label="Bank IFSC" placeholder="SBIN0123456" className="uppercase" error={errors.bankIfsc?.message} {...register('bankIfsc')} />
-            <div className="col-span-1 sm:col-span-2">
-              <Input label="Bank Name" placeholder="Bank name" error={errors.bankName?.message} {...register('bankName')} />
-            </div>
-          </Section>
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Pincode" placeholder="6-digit" inputMode="numeric" maxLength={6}
+                  error={errors.addressPincode?.message} {...register('addressPincode')} />
+                <Input label="Country" placeholder="Country" error={errors.addressCountry?.message} {...register('addressCountry')} />
+              </div>
+            </Section>
 
-          {/* ── Section 3: Documents ── */}
-          <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-            <div className="px-4 sm:px-6 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Documents</h2>
-              <p className="text-xs text-gray-500 mt-0.5">JPG, PNG or PDF · max 5 MB each</p>
-            </div>
-            <div className="p-4 sm:p-6 space-y-3">
+            {/* ── Col 2: Business Details ── */}
+            <Section title="Business Details">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Business Type *</label>
+                <select {...register('businessType')}
+                  className="w-full h-10 px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+                  {(Object.entries(BUSINESS_TYPE_LABELS) as [BusinessType, string][]).map(([val, lbl]) => (
+                    <option key={val} value={val}>{lbl}</option>
+                  ))}
+                </select>
+              </div>
+              <Input label="Business Name" placeholder="Registered business name"
+                error={errors.businessName?.message} {...register('businessName')} />
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="PAN" placeholder="ABCDE1234F" className="uppercase"
+                  error={errors.pan?.message} {...register('pan')} />
+                <Input label="Aadhaar Last 4" placeholder="1234" inputMode="numeric" maxLength={4}
+                  error={errors.aadhaarLast4?.message} {...register('aadhaarLast4')} />
+              </div>
+              <Input label="GSTIN" placeholder="22AAAAA0000A1Z5 (optional)"
+                error={errors.gstin?.message} {...register('gstin')} />
+              {(businessType === 'domestic_company' || businessType === 'international_company' || businessType === 'international_individual') && (
+                <Input label="TAN" placeholder="TAN number" error={errors.tan?.message} {...register('tan')} />
+              )}
+              {businessType === 'international_company' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Input label="IEC" placeholder="IEC number" error={errors.iec?.message} {...register('iec')} />
+                  <Input label="Ad Code" placeholder="Ad code" error={errors.adCode?.message} {...register('adCode')} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Bank Account No." placeholder="Account number"
+                  error={errors.bankAccountNumber?.message} {...register('bankAccountNumber')} />
+                <Input label="Bank IFSC" placeholder="SBIN0123456" className="uppercase"
+                  error={errors.bankIfsc?.message} {...register('bankIfsc')} />
+              </div>
+              <Input label="Bank Name" placeholder="Bank name"
+                error={errors.bankName?.message} {...register('bankName')} />
+            </Section>
+
+            {/* ── Col 3: Documents ── */}
+            <Section title="Documents" subtitle="JPG, PNG or PDF · max 5 MB each">
               {requiredDocTypes.map((type) => (
-                <DocSlot
-                  key={type}
-                  docType={type}
-                  label={DOC_LABELS[type] || type}
+                <DocSlot key={type} docType={type} label={DOC_LABELS[type] || type}
                   existingDoc={kyc?.documents.find((d) => d.type === type)}
-                  selectedFile={docFiles[type] ?? null}
-                  onFileChange={handleDocFile}
-                />
+                  selectedFile={docFiles[type] ?? null} onFileChange={handleDocFile} />
               ))}
-
-              {/* Extra docs */}
               {extraDocs.map((doc) => (
-                <div key={doc.id} className="flex flex-wrap items-center gap-2 p-3 rounded-lg border border-dashed border-gray-300">
-                  <input
-                    type="text"
-                    placeholder="Document label"
-                    value={doc.label}
-                    onChange={(e) =>
-                      setExtraDocs((prev) =>
-                        prev.map((d) => d.id === doc.id ? { ...d, label: e.target.value } : d),
-                      )
-                    }
-                    className="w-44 h-8 px-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand shrink-0"
-                  />
-                  <span className="text-xs text-gray-400 flex-1 truncate">
-                    {doc.file ? doc.file.name : 'No file selected'}
-                  </span>
-                  <label className="shrink-0 cursor-pointer text-xs px-3 py-1.5 rounded-lg border border-gray-300 hover:border-brand hover:text-brand transition-colors">
-                    Choose file
-                    <input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.pdf"
-                      className="hidden"
-                      onChange={(e) =>
-                        setExtraDocs((prev) =>
-                          prev.map((d) =>
-                            d.id === doc.id ? { ...d, file: e.target.files?.[0] ?? null } : d,
-                          ),
-                        )
-                      }
-                    />
+                <div key={doc.id} className="rounded-lg border border-dashed border-gray-300 p-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input type="text" placeholder="Document label" value={doc.label}
+                      onChange={(e) => setExtraDocs((prev) => prev.map((d) => d.id === doc.id ? { ...d, label: e.target.value } : d))}
+                      className="flex-1 h-8 px-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand" />
+                    <button type="button" onClick={() => removeExtraDoc(doc.id)}
+                      className="text-gray-400 hover:text-red-500 shrink-0"><X size={14} /></button>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <span className="text-xs text-gray-400 flex-1 truncate">{doc.file ? doc.file.name : 'No file selected'}</span>
+                    <span className="shrink-0 text-xs px-2.5 py-1 rounded-md border border-gray-300 hover:border-brand hover:text-brand transition-colors">
+                      Choose file
+                    </span>
+                    <input type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden"
+                      onChange={(e) => setExtraDocs((prev) => prev.map((d) => d.id === doc.id ? { ...d, file: e.target.files?.[0] ?? null } : d))} />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => removeExtraDoc(doc.id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors shrink-0"
-                  >
-                    <X size={15} />
-                  </button>
                 </div>
               ))}
-
-              <button
-                type="button"
-                onClick={addExtraDoc}
-                className="flex items-center gap-1.5 text-xs text-brand hover:underline"
-              >
+              <button type="button" onClick={addExtraDoc}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline">
                 <Plus size={13} /> Add more document
               </button>
-            </div>
-          </div>
+            </Section>
+
+          </div>{/* end 3-col grid */}
 
           {/* Submit */}
           <div className="flex items-center gap-3">
@@ -598,11 +575,9 @@ export default function KycPage() {
               {kyc ? 'Update KYC submission' : 'Submit KYC'}
             </Button>
             {editMode && (
-              <button
-                type="button"
+              <button type="button"
                 onClick={() => { setEditMode(false); reset(); setDocFiles({}); setExtraDocs([]); }}
-                className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
-              >
+                className="text-sm text-gray-400 hover:text-gray-600 transition-colors">
                 Cancel
               </button>
             )}
