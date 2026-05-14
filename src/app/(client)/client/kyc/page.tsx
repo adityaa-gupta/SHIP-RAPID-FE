@@ -75,12 +75,12 @@ function Section({
   return (
     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden h-fit">
       <div className="px-4 py-3.5 border-b border-gray-100">
-        <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wide">{title}</h2>
+        <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wide">
+          {title}
+        </h2>
         {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
       </div>
-      <div className="p-4 space-y-3">
-        {children}
-      </div>
+      <div className="p-4 space-y-3">{children}</div>
     </div>
   );
 }
@@ -136,7 +136,7 @@ function DocSlot({
           onClick={() => inputRef.current?.click()}
           className="shrink-0 text-xs px-2.5 py-1 rounded-md border border-gray-300 hover:border-brand hover:text-brand transition-colors"
         >
-          {existingDoc && !selectedFile ? 'Replace' : 'Choose file'}
+          {existingDoc && !selectedFile ? "Replace" : "Choose file"}
         </button>
       </div>
       {displayName ? (
@@ -145,20 +145,36 @@ function DocSlot({
             {displayName}
           </span>
           {existingDoc && !selectedFile && (
-            <a href={existingDoc.filePath} target="_blank" rel="noopener noreferrer" className="text-brand shrink-0">
+            <a
+              href={existingDoc.filePath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand shrink-0"
+            >
               <ExternalLink size={12} />
             </a>
           )}
-          <button type="button" onClick={() => { onFileChange(docType, null); if (inputRef.current) inputRef.current.value = ''; }}
-            className="text-gray-400 hover:text-red-500 transition-colors shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onFileChange(docType, null);
+              if (inputRef.current) inputRef.current.value = "";
+            }}
+            className="text-gray-400 hover:text-red-500 transition-colors shrink-0"
+          >
             <X size={12} />
           </button>
         </div>
       ) : (
         <p className="text-xs text-gray-400">No file selected</p>
       )}
-      <input ref={inputRef} type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden"
-        onChange={(e) => onFileChange(docType, e.target.files?.[0] ?? null)} />
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.pdf"
+        className="hidden"
+        onChange={(e) => onFileChange(docType, e.target.files?.[0] ?? null)}
+      />
     </div>
   );
 }
@@ -258,12 +274,14 @@ export default function KycPage() {
   const [alternateMobiles, setAlternateMobiles] = useState<string[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [editMode, setEditMode] = useState(false);
 
   const {
     register,
     handleSubmit,
     watch,
+    getValues,
     formState: { errors },
     reset,
   } = useForm<KycFormValues>({
@@ -313,14 +331,22 @@ export default function KycPage() {
     setExtraDocs((prev) => prev.filter((d) => d.id !== id));
   };
 
-  const onSubmit = async (data: KycFormValues) => {
-    if (!user?.name || !user?.mobile) {
+  const handleSaveDraft = async () => {
+    // Get all form values without validation
+    const data = getValues();
+    await onSubmit(data, true);
+  };
+
+  const onSubmit = async (data: KycFormValues, isDraft: boolean = false) => {
+    if (!isDraft && (!user?.name || !user?.mobile)) {
       toast.error("Please set your name and mobile number in Profile first.");
       router.push(ROUTES.CLIENT_PROFILE);
       return;
     }
 
-    setSubmitting(true);
+    if (isDraft) setSavingDraft(true);
+    else setSubmitting(true);
+
     try {
       const fd = new FormData();
 
@@ -333,11 +359,18 @@ export default function KycPage() {
       alternateEmails.forEach((e) => fd.append("alternateEmails", e));
       alternateMobiles.forEach((m) => fd.append("alternateMobiles", m));
 
-      // Required doc files
-      requiredDocTypes.forEach((type) => {
-        const file = docFiles[type];
-        if (file) fd.append(type, file);
-      });
+      // Required doc files (only for submit, not draft)
+      if (!isDraft) {
+        requiredDocTypes.forEach((type) => {
+          const file = docFiles[type];
+          if (file) fd.append(type, file);
+        });
+      } else {
+        // For draft, include only the files that are selected
+        Object.entries(docFiles).forEach(([type, file]) => {
+          if (file) fd.append(type, file);
+        });
+      }
 
       // Extra docs
       extraDocs.forEach((doc, i) => {
@@ -347,15 +380,24 @@ export default function KycPage() {
         }
       });
 
-      await kycService.submitKyc(fd);
-      await queryClient.invalidateQueries({ queryKey: ["kyc-me"] });
-      toast.success("KYC submitted — we'll review within 24 hours.");
-      setEditMode(false);
-      setDocFiles({});
-      setExtraDocs([]);
+      if (isDraft) {
+        await kycService.saveKycDraft(fd);
+        await queryClient.invalidateQueries({ queryKey: ["kyc-me"] });
+        toast.success("KYC draft saved — you can complete it anytime.");
+        // Refresh page after draft is saved
+        setTimeout(() => window.location.reload(), 500);
+      } else {
+        await kycService.submitKyc(fd);
+        await queryClient.invalidateQueries({ queryKey: ["kyc-me"] });
+        toast.success("KYC submitted — we'll review within 24 hours.");
+        setEditMode(false);
+        setDocFiles({});
+        setExtraDocs([]);
+      }
     } catch (err) {
       toast.error(extractApiError(err));
     } finally {
+      setSavingDraft(false);
       setSubmitting(false);
     }
   };
@@ -373,11 +415,14 @@ export default function KycPage() {
   }
 
   const showForm =
-    !kyc || kyc.status === "rejected" || kyc.status === "on_hold" || editMode;
-
+    !kyc ||
+    kyc.status === "draft" ||
+    kyc.status === "rejected" ||
+    kyc.status === "on_hold" ||
+    editMode;
   return (
     <div className="w-full space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             KYC Verification
@@ -386,7 +431,30 @@ export default function KycPage() {
             Submit your business and identity documents for verification.
           </p>
         </div>
-        {kyc && <StatusBadge status={kyc.status} />}
+        <div className="flex items-center gap-3 shrink-0">
+          {kyc && <StatusBadge status={kyc.status} />}
+          {showForm && (
+            <div className="flex items-center gap-2">
+              <Button
+                type="submit"
+                form="kyc-form"
+                loading={submitting}
+                disabled={submitting || savingDraft}
+                className="whitespace-nowrap"
+              >
+                {kyc ? "Update KYC" : "Submit KYC"}
+              </Button>
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                disabled={submitting || savingDraft}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+              >
+                {savingDraft ? "Saving..." : "Save Draft"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Profile incomplete warning */}
@@ -438,150 +506,360 @@ export default function KycPage() {
         </div>
       )}
 
+      {/* Draft — allow editing */}
+      {kyc?.status === "draft" && !editMode && (
+        <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm">
+          <Clock size={16} className="shrink-0" />
+          <span className="flex-1">
+            You have a draft KYC. Complete it and submit for review.
+          </span>
+          <button
+            onClick={() => setEditMode(true)}
+            className="text-xs font-medium underline shrink-0"
+          >
+            Continue editing
+          </button>
+        </div>
+      )}
+
       {/* Approved — read-only view */}
       {kyc?.status === "approved" && <ApprovedView kyc={kyc} />}
       {/* KYC Form */}
       {showForm && (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form
+          id="kyc-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit((data) => onSubmit(data, false))();
+          }}
+          className="space-y-4"
+        >
           {/* 3-column grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-
             {/* ── Col 1: Contact Info ── */}
             <Section title="Contact Info">
-              <ReadOnlyField label="Email" value={user.email} note="Cannot be changed here." />
+              <ReadOnlyField
+                label="Email"
+                value={user.email}
+                note="Cannot be changed here."
+              />
               {alternateEmails.map((email, i) => (
                 <div key={i} className="flex items-end gap-2">
                   <div className="flex-1">
-                    <Input label={i === 0 ? 'Alternate Email' : ''} type="email"
-                      placeholder="alternate@email.com" value={email}
-                      onChange={(e) => { const c = [...alternateEmails]; c[i] = e.target.value; setAlternateEmails(c); }} />
+                    <Input
+                      label={i === 0 ? "Alternate Email" : ""}
+                      type="email"
+                      placeholder="alternate@email.com"
+                      value={email}
+                      onChange={(e) => {
+                        const c = [...alternateEmails];
+                        c[i] = e.target.value;
+                        setAlternateEmails(c);
+                      }}
+                    />
                   </div>
-                  <button type="button" onClick={() => setAlternateEmails((p) => p.filter((_, j) => j !== i))}
-                    className="mb-0.5 text-gray-400 hover:text-red-500"><X size={15} /></button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAlternateEmails((p) => p.filter((_, j) => j !== i))
+                    }
+                    className="mb-0.5 text-gray-400 hover:text-red-500"
+                  >
+                    <X size={15} />
+                  </button>
                 </div>
               ))}
-              <button type="button" onClick={() => setAlternateEmails((p) => [...p, ''])}
-                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit">
+              <button
+                type="button"
+                onClick={() => setAlternateEmails((p) => [...p, ""])}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit"
+              >
                 <Plus size={13} /> Add alternate email
               </button>
-              <ReadOnlyField label="Name" value={user.name || 'Not set — go to Profile'} note="Managed in Profile." />
-              <ReadOnlyField label="Mobile" value={user.mobile || 'Not set — go to Profile'} note="Managed in Profile." />
+              <ReadOnlyField
+                label="Name"
+                value={user.name || "Not set — go to Profile"}
+                note="Managed in Profile."
+              />
+              <ReadOnlyField
+                label="Mobile"
+                value={user.mobile || "Not set — go to Profile"}
+                note="Managed in Profile."
+              />
               {alternateMobiles.map((mob, i) => (
                 <div key={i} className="flex items-end gap-2">
                   <div className="flex-1">
-                    <Input label={i === 0 ? 'Alternate Mobile' : ''} type="tel" inputMode="numeric"
-                      maxLength={10} placeholder="10-digit mobile" value={mob}
-                      onChange={(e) => { const c = [...alternateMobiles]; c[i] = e.target.value; setAlternateMobiles(c); }} />
+                    <Input
+                      label={i === 0 ? "Alternate Mobile" : ""}
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="10-digit mobile"
+                      value={mob}
+                      onChange={(e) => {
+                        const c = [...alternateMobiles];
+                        c[i] = e.target.value;
+                        setAlternateMobiles(c);
+                      }}
+                    />
                   </div>
-                  <button type="button" onClick={() => setAlternateMobiles((p) => p.filter((_, j) => j !== i))}
-                    className="mb-0.5 text-gray-400 hover:text-red-500"><X size={15} /></button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAlternateMobiles((p) => p.filter((_, j) => j !== i))
+                    }
+                    className="mb-0.5 text-gray-400 hover:text-red-500"
+                  >
+                    <X size={15} />
+                  </button>
                 </div>
               ))}
-              <button type="button" onClick={() => setAlternateMobiles((p) => [...p, ''])}
-                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit">
+              <button
+                type="button"
+                onClick={() => setAlternateMobiles((p) => [...p, ""])}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline w-fit"
+              >
                 <Plus size={13} /> Add alternate mobile
               </button>
-              <Input label="Address Line 1" placeholder="House / Flat / Street"
-                error={errors.addressLine1?.message} {...register('addressLine1')} />
-              <Input label="Address Line 2" placeholder="Area / Landmark (optional)" {...register('addressLine2')} />
+              <Input
+                label="Address Line 1"
+                placeholder="House / Flat / Street"
+                error={errors.addressLine1?.message}
+                {...register("addressLine1")}
+              />
+              <Input
+                label="Address Line 2"
+                placeholder="Area / Landmark (optional)"
+                {...register("addressLine2")}
+              />
               <div className="grid grid-cols-2 gap-3">
-                <Input label="City" placeholder="City" error={errors.addressCity?.message} {...register('addressCity')} />
-                <Input label="State" placeholder="State" error={errors.addressState?.message} {...register('addressState')} />
+                <Input
+                  label="City"
+                  placeholder="City"
+                  error={errors.addressCity?.message}
+                  {...register("addressCity")}
+                />
+                <Input
+                  label="State"
+                  placeholder="State"
+                  error={errors.addressState?.message}
+                  {...register("addressState")}
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Input label="Pincode" placeholder="6-digit" inputMode="numeric" maxLength={6}
-                  error={errors.addressPincode?.message} {...register('addressPincode')} />
-                <Input label="Country" placeholder="Country" error={errors.addressCountry?.message} {...register('addressCountry')} />
+                <Input
+                  label="Pincode"
+                  placeholder="6-digit"
+                  inputMode="numeric"
+                  maxLength={6}
+                  error={errors.addressPincode?.message}
+                  {...register("addressPincode")}
+                />
+                <Input
+                  label="Country"
+                  placeholder="Country"
+                  error={errors.addressCountry?.message}
+                  {...register("addressCountry")}
+                />
               </div>
             </Section>
 
             {/* ── Col 2: Business Details ── */}
             <Section title="Business Details">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Business Type *</label>
-                <select {...register('businessType')}
-                  className="w-full h-10 px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
-                  {(Object.entries(BUSINESS_TYPE_LABELS) as [BusinessType, string][]).map(([val, lbl]) => (
-                    <option key={val} value={val}>{lbl}</option>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Business Type *
+                </label>
+                <select
+                  {...register("businessType")}
+                  className="w-full h-10 px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                >
+                  {(
+                    Object.entries(BUSINESS_TYPE_LABELS) as [
+                      BusinessType,
+                      string,
+                    ][]
+                  ).map(([val, lbl]) => (
+                    <option key={val} value={val}>
+                      {lbl}
+                    </option>
                   ))}
                 </select>
               </div>
-              <Input label="Business Name" placeholder="Registered business name"
-                error={errors.businessName?.message} {...register('businessName')} />
+              <Input
+                label="Business Name"
+                placeholder="Registered business name"
+                error={errors.businessName?.message}
+                {...register("businessName")}
+              />
               <div className="grid grid-cols-2 gap-3">
-                <Input label="PAN" placeholder="ABCDE1234F" className="uppercase"
-                  error={errors.pan?.message} {...register('pan')} />
-                <Input label="Aadhaar Last 4" placeholder="1234" inputMode="numeric" maxLength={4}
-                  error={errors.aadhaarLast4?.message} {...register('aadhaarLast4')} />
+                <Input
+                  label="PAN"
+                  placeholder="ABCDE1234F"
+                  className="uppercase"
+                  error={errors.pan?.message}
+                  {...register("pan")}
+                />
+                <Input
+                  label="Aadhaar Last 4"
+                  placeholder="1234"
+                  inputMode="numeric"
+                  maxLength={4}
+                  error={errors.aadhaarLast4?.message}
+                  {...register("aadhaarLast4")}
+                />
               </div>
-              <Input label="GSTIN" placeholder="22AAAAA0000A1Z5 (optional)"
-                error={errors.gstin?.message} {...register('gstin')} />
-              {(businessType === 'domestic_company' || businessType === 'international_company' || businessType === 'international_individual') && (
-                <Input label="TAN" placeholder="TAN number" error={errors.tan?.message} {...register('tan')} />
+              <Input
+                label="GSTIN"
+                placeholder="22AAAAA0000A1Z5 (optional)"
+                error={errors.gstin?.message}
+                {...register("gstin")}
+              />
+              {(businessType === "domestic_company" ||
+                businessType === "international_company" ||
+                businessType === "international_individual") && (
+                <Input
+                  label="TAN"
+                  placeholder="TAN number"
+                  error={errors.tan?.message}
+                  {...register("tan")}
+                />
               )}
-              {businessType === 'international_company' && (
+              {businessType === "international_company" && (
                 <div className="grid grid-cols-2 gap-3">
-                  <Input label="IEC" placeholder="IEC number" error={errors.iec?.message} {...register('iec')} />
-                  <Input label="Ad Code" placeholder="Ad code" error={errors.adCode?.message} {...register('adCode')} />
+                  <Input
+                    label="IEC"
+                    placeholder="IEC number"
+                    error={errors.iec?.message}
+                    {...register("iec")}
+                  />
+                  <Input
+                    label="Ad Code"
+                    placeholder="Ad code"
+                    error={errors.adCode?.message}
+                    {...register("adCode")}
+                  />
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Input label="Bank Account No." placeholder="Account number"
-                  error={errors.bankAccountNumber?.message} {...register('bankAccountNumber')} />
-                <Input label="Bank IFSC" placeholder="SBIN0123456" className="uppercase"
-                  error={errors.bankIfsc?.message} {...register('bankIfsc')} />
+                <Input
+                  label="Bank Account No."
+                  placeholder="Account number"
+                  error={errors.bankAccountNumber?.message}
+                  {...register("bankAccountNumber")}
+                />
+                <Input
+                  label="Bank IFSC"
+                  placeholder="SBIN0123456"
+                  className="uppercase"
+                  error={errors.bankIfsc?.message}
+                  {...register("bankIfsc")}
+                />
               </div>
-              <Input label="Bank Name" placeholder="Bank name"
-                error={errors.bankName?.message} {...register('bankName')} />
+              <Input
+                label="Bank Name"
+                placeholder="Bank name"
+                error={errors.bankName?.message}
+                {...register("bankName")}
+              />
             </Section>
 
             {/* ── Col 3: Documents ── */}
-            <Section title="Documents" subtitle="JPG, PNG or PDF · max 5 MB each">
+            <Section
+              title="Documents"
+              subtitle="JPG, PNG or PDF · max 5 MB each"
+            >
               {requiredDocTypes.map((type) => (
-                <DocSlot key={type} docType={type} label={DOC_LABELS[type] || type}
+                <DocSlot
+                  key={type}
+                  docType={type}
+                  label={DOC_LABELS[type] || type}
                   existingDoc={kyc?.documents.find((d) => d.type === type)}
-                  selectedFile={docFiles[type] ?? null} onFileChange={handleDocFile} />
+                  selectedFile={docFiles[type] ?? null}
+                  onFileChange={handleDocFile}
+                />
               ))}
               {extraDocs.map((doc) => (
-                <div key={doc.id} className="rounded-lg border border-dashed border-gray-300 p-3 space-y-2">
+                <div
+                  key={doc.id}
+                  className="rounded-lg border border-dashed border-gray-300 p-3 space-y-2"
+                >
                   <div className="flex items-center gap-2">
-                    <input type="text" placeholder="Document label" value={doc.label}
-                      onChange={(e) => setExtraDocs((prev) => prev.map((d) => d.id === doc.id ? { ...d, label: e.target.value } : d))}
-                      className="flex-1 h-8 px-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand" />
-                    <button type="button" onClick={() => removeExtraDoc(doc.id)}
-                      className="text-gray-400 hover:text-red-500 shrink-0"><X size={14} /></button>
+                    <input
+                      type="text"
+                      placeholder="Document label"
+                      value={doc.label}
+                      onChange={(e) =>
+                        setExtraDocs((prev) =>
+                          prev.map((d) =>
+                            d.id === doc.id
+                              ? { ...d, label: e.target.value }
+                              : d,
+                          ),
+                        )
+                      }
+                      className="flex-1 h-8 px-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeExtraDoc(doc.id)}
+                      className="text-gray-400 hover:text-red-500 shrink-0"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <span className="text-xs text-gray-400 flex-1 truncate">{doc.file ? doc.file.name : 'No file selected'}</span>
+                    <span className="text-xs text-gray-400 flex-1 truncate">
+                      {doc.file ? doc.file.name : "No file selected"}
+                    </span>
                     <span className="shrink-0 text-xs px-2.5 py-1 rounded-md border border-gray-300 hover:border-brand hover:text-brand transition-colors">
                       Choose file
                     </span>
-                    <input type="file" accept=".jpg,.jpeg,.png,.pdf" className="hidden"
-                      onChange={(e) => setExtraDocs((prev) => prev.map((d) => d.id === doc.id ? { ...d, file: e.target.files?.[0] ?? null } : d))} />
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      className="hidden"
+                      onChange={(e) =>
+                        setExtraDocs((prev) =>
+                          prev.map((d) =>
+                            d.id === doc.id
+                              ? { ...d, file: e.target.files?.[0] ?? null }
+                              : d,
+                          ),
+                        )
+                      }
+                    />
                   </label>
                 </div>
               ))}
-              <button type="button" onClick={addExtraDoc}
-                className="flex items-center gap-1.5 text-xs text-brand hover:underline">
+              <button
+                type="button"
+                onClick={addExtraDoc}
+                className="flex items-center gap-1.5 text-xs text-brand hover:underline"
+              >
                 <Plus size={13} /> Add more document
               </button>
             </Section>
+          </div>
+          {/* end 3-col grid */}
 
-          </div>{/* end 3-col grid */}
-
-          {/* Submit */}
-          <div className="flex items-center gap-3">
-            <Button type="submit" loading={submitting} disabled={submitting}>
-              {kyc ? 'Update KYC submission' : 'Submit KYC'}
-            </Button>
-            {editMode && (
-              <button type="button"
-                onClick={() => { setEditMode(false); reset(); setDocFiles({}); setExtraDocs([]); }}
-                className="text-sm text-gray-400 hover:text-gray-600 transition-colors">
+          {/* Cancel button at bottom */}
+          {editMode && (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditMode(false);
+                  reset();
+                  setDocFiles({});
+                  setExtraDocs([]);
+                }}
+                className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
+              >
                 Cancel
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </form>
       )}
     </div>
