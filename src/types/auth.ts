@@ -1,9 +1,14 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-// ─── Domain types ───────────────────────────────────────────────────────────
+// ─── Domain type ───────────────────────────────────────────────────────────
 
-export type UserRole = 'admin' | 'end_client';
-export type UserStatus = 'pending' | 'approved' | 'rejected' | 'on_hold' | 'inactive';
+export type UserRole = "admin" | "end_client";
+export type UserStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "on_hold"
+  | "inactive";
 
 export interface User {
   id: string;
@@ -57,16 +62,16 @@ const passwordRegex =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
 export const registerSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address' }),
+  email: z.string().email({ message: "Invalid email address" }),
   password: z.string().regex(passwordRegex, {
     message:
-      'Password must be at least 8 characters and include an uppercase letter, lowercase letter, number, and special character',
+      "Password must be at least 8 characters and include an uppercase letter, lowercase letter, number, and special character",
   }),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address' }),
-  password: z.string().min(1, { message: 'Password is required' }),
+  email: z.string().email({ message: "Invalid email address" }),
+  password: z.string().min(1, { message: "Password is required" }),
 });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
