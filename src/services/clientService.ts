@@ -1,0 +1,27 @@
+import { apiClient } from '@/lib/api-client';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
+import type { Client } from '@/types/client';
+
+export async function inviteClient(data: { name: string; email: string }): Promise<Client> {
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.INVITE, data);
+  return res.data.data.client;
+}
+
+export async function listClients(params?: {
+  page?: number;
+  limit?: number;
+  status?: string;
+  search?: string;
+}): Promise<{ data: Client[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_CLIENTS.LIST, { params });
+  return { data: res.data.data, meta: res.data.meta };
+}
+
+export async function resendInvite(clientId: string): Promise<void> {
+  await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.RESEND_INVITE(clientId));
+}
+
+export async function acceptInvite(token: string, password: string): Promise<{ user: { id: string; email: string; name: string | null; role: string; status: string }; accessToken: string }> {
+  const res = await apiClient.post(API_ENDPOINTS.AUTH.ACCEPT_INVITE, { token, password });
+  return res.data.data;
+}

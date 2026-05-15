@@ -4,6 +4,7 @@ export const ROUTES = {
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
+  ACCEPT_INVITE: '/accept-invite',
 
   // Admin panel
   ADMIN_DASHBOARD: '/admin',

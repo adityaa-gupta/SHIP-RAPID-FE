@@ -1,21 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
-import { kycService } from "@/services/kycService";
-import { StatusBadge } from "@/components/shared/StatusBadge";
-import { BUSINESS_TYPE_LABELS, type KycStatus } from "@/types/kyc";
+import { useState, useRef, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Search, ChevronLeft, ChevronRight, UserPlus, ShoppingBag,
+  MoreHorizontal, Mail, Activity, Users,
+} from "lucide-react";
+import { toast } from "sonner";
+import { listClients, resendInvite } from "@/services/clientService";
 import { ROUTES } from "@/constants/routes";
+import { InviteClientModal } from "./InviteClientModal";
+import { PlaceOrderModal } from "../orders/PlaceOrderModal";
+import { ClientActivityModal } from "./ClientActivityModal";
 
-const FILTER_TABS: { label: string; value: string }[] = [
-  { label: "All", value: "" },
-  { label: "Submitted", value: "submitted" },
-  { label: "Approved", value: "approved" },
-  { label: "Rejected", value: "rejected" },
-  { label: "On Hold", value: "on_hold" },
-];
+const STATUS_COLORS: Record<string, string> = {
+  invited:  "bg-amber-100 text-amber-700",
+  pending:  "bg-yellow-100 text-yellow-700",
+  approved: "bg-green-100 text-green-700",
+  rejected: "bg-red-100 text-red-600",
+  on_hold:  "bg-orange-100 text-orange-700",
+  inactive: "bg-gray-100 text-gray-500",
+};
+
+function formatStatus(s: string) {
+  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", {
@@ -25,21 +34,86 @@ function formatDate(iso: string) {
   });
 }
 
+interface ActionsMenuProps {
+  clientId: string;
+  clientName: string;
+  status: string;
+  onPlaceOrder: () => void;
+  onViewActivity: () => void;
+  onResendInvite: () => void;
+}
+
+function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivity, onResendInvite }: ActionsMenuProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="p-1.5 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors"
+      >
+        <MoreHorizontal size={16} />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-8 z-20 w-44 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+          <button
+            onClick={() => { onPlaceOrder(); setOpen(false); }}
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            <ShoppingBag size={14} />
+            Place Order
+          </button>
+          {status === "invited" && (
+            <button
+              onClick={() => { onResendInvite(); setOpen(false); }}
+              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <Mail size={14} />
+              Resend Invite
+            </button>
+          )}
+          <button
+            onClick={() => { onViewActivity(); setOpen(false); }}
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            <Activity size={14} />
+            View Activity
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminEndClientsPage() {
-  const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [orderTarget, setOrderTarget] = useState<{ id: string; name: string; status: string } | null>(null);
+  const [activityTarget, setActivityTarget] = useState<{ id: string; name: string } | null>(null);
+
+  const queryClient = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["kyc-list", statusFilter, search, page],
-    queryFn: () =>
-      kycService.listKyc({
-        status: statusFilter || undefined,
-        search: search || undefined,
-        page,
-        limit: 20,
-      }),
+    queryKey: ["clients", statusFilter, search, page],
+    queryFn: () => listClients({ page, limit: 10, status: statusFilter || undefined, search: search || undefined }),
+  });
+
+  const resendMutation = useMutation({
+    mutationFn: (clientId: string) => resendInvite(clientId),
+    onSuccess: () => toast.success("Invite resent successfully"),
+    onError: () => toast.error("Failed to resend invite"),
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -48,10 +122,14 @@ export default function AdminEndClientsPage() {
     setPage(1);
   };
 
-  const handleTabChange = (val: string) => {
-    setStatusFilter(val);
-    setPage(1);
-  };
+  const STATUS_TABS = [
+    { label: "All", value: "" },
+    { label: "Invited", value: "invited" },
+    { label: "Pending KYC", value: "pending" },
+    { label: "Approved", value: "approved" },
+    { label: "On Hold", value: "on_hold" },
+    { label: "Rejected", value: "rejected" },
+  ];
 
   return (
     <div className="space-y-5">
@@ -59,17 +137,43 @@ export default function AdminEndClientsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">End-Clients</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Review KYC submissions and manage end-client status.
+            Invite and manage end-clients, review KYC submissions.
           </p>
         </div>
+        <button
+          onClick={() => setShowInviteModal(true)}
+          className="flex items-center gap-2 px-4 h-9 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
+        >
+          <UserPlus size={15} />
+          Invite Client
+        </button>
       </div>
 
-      {/* Filter tabs */}
+      {showInviteModal && (
+        <InviteClientModal onClose={() => setShowInviteModal(false)} />
+      )}
+      {orderTarget && (
+        <PlaceOrderModal
+          preselectedClientId={orderTarget.id}
+          preselectedClientName={orderTarget.name}
+          preselectedClientStatus={orderTarget.status}
+          onClose={() => setOrderTarget(null)}
+        />
+      )}
+      {activityTarget && (
+        <ClientActivityModal
+          clientId={activityTarget.id}
+          clientName={activityTarget.name}
+          onClose={() => setActivityTarget(null)}
+        />
+      )}
+
+      {/* Status filter tabs */}
       <div className="flex items-center gap-1 border-b border-gray-200">
-        {FILTER_TABS.map((tab) => (
+        {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
-            onClick={() => handleTabChange(tab.value)}
+            onClick={() => { setStatusFilter(tab.value); setPage(1); }}
             className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
               statusFilter === tab.value
                 ? "border-brand text-brand"
@@ -84,32 +188,22 @@ export default function AdminEndClientsPage() {
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2 max-w-sm">
         <div className="flex-1 relative">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-          />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search by email or business..."
+            placeholder="Search by name or email..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="w-full h-9 pl-9 pr-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
-        <button
-          type="submit"
-          className="px-4 h-9 text-sm bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
-        >
+        <button type="submit" className="px-4 h-9 text-sm bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors">
           Search
         </button>
         {search && (
           <button
             type="button"
-            onClick={() => {
-              setSearch("");
-              setSearchInput("");
-              setPage(1);
-            }}
+            onClick={() => { setSearch(""); setSearchInput(""); setPage(1); }}
             className="px-3 h-9 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50"
           >
             Clear
@@ -123,93 +217,71 @@ export default function AdminEndClientsPage() {
           <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="border-b border-gray-100 text-left">
-                <th className="px-5 py-3.5 font-medium text-gray-500">
-                  Business
-                </th>
+                <th className="px-5 py-3.5 font-medium text-gray-500">Name</th>
                 <th className="px-5 py-3.5 font-medium text-gray-500">Email</th>
-                <th className="px-5 py-3.5 font-medium text-gray-500">Type</th>
-                <th className="px-5 py-3.5 font-medium text-gray-500">
-                  Submitted
-                </th>
-                <th className="px-5 py-3.5 font-medium text-gray-500">
-                  Status
-                </th>
+                <th className="px-5 py-3.5 font-medium text-gray-500">Delivery Type</th>
+                <th className="px-5 py-3.5 font-medium text-gray-500">Joined</th>
+                <th className="px-5 py-3.5 font-medium text-gray-500">Status</th>
                 <th className="px-5 py-3.5"></th>
               </tr>
             </thead>
             <tbody>
-              {isLoading &&
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-gray-50">
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <td key={j} className="px-5 py-4">
-                        <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+              {isLoading && Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i} className="border-b border-gray-50">
+                  {Array.from({ length: 6 }).map((_, j) => (
+                    <td key={j} className="px-5 py-4">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
               {isError && (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-sm text-red-500"
-                  >
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-red-500">
                     Failed to load. Please refresh.
                   </td>
                 </tr>
               )}
               {!isLoading && !isError && data?.data.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-sm text-gray-400"
-                  >
-                    No end-clients found.
+                  <td colSpan={6} className="px-5 py-12 text-center">
+                    <Users size={32} className="mx-auto text-gray-300 mb-3" />
+                    <p className="text-sm text-gray-400">No clients found.</p>
                   </td>
                 </tr>
               )}
-              {!isLoading &&
-                data?.data.map((item) => (
-                  <tr
-                    key={item._id}
-                    className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-5 py-4 font-medium text-gray-900">
-                      {item.businessName}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600">{item.email}</td>
-                    <td className="px-5 py-4 text-gray-600">
-                      {BUSINESS_TYPE_LABELS[item.businessType]}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600">
-                      {formatDate(item.submittedAt)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={item.status as KycStatus} />
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      {item.status !== "draft" && (
-                        <Link
-                          href={`${ROUTES.ADMIN_END_CLIENTS}/${item._id}`}
-                          className="text-xs font-medium text-brand hover:underline"
-                        >
-                          Review →
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+              {!isLoading && data?.data.map((client) => (
+                <tr key={client.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                  <td className="px-5 py-4 font-medium text-gray-900">
+                    {client.name ?? <span className="text-gray-400 italic">Not set</span>}
+                  </td>
+                  <td className="px-5 py-4 text-gray-600">{client.email}</td>
+                  <td className="px-5 py-4 text-gray-600 capitalize">{client.deliveryType}</td>
+                  <td className="px-5 py-4 text-gray-500">{formatDate(client.createdAt)}</td>
+                  <td className="px-5 py-4">
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[client.status] ?? "bg-gray-100 text-gray-600"}`}>
+                      {formatStatus(client.status)}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 text-right">
+                    <ActionsMenu
+                      clientId={client.id}
+                      clientName={client.name ?? client.email}
+                      status={client.status}
+                      onPlaceOrder={() => setOrderTarget({ id: client.id, name: client.name ?? client.email, status: client.status })}
+                      onViewActivity={() => setActivityTarget({ id: client.id, name: client.name ?? client.email })}
+                      onResendInvite={() => resendMutation.mutate(client.id)}
+                    />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-        {/* end overflow-x-auto */}
-        {/* Pagination */}
         {data && data.meta.totalPages > 1 && (
           <div className="px-5 py-3.5 border-t border-gray-100 flex items-center justify-between text-sm text-gray-500">
             <span>
-              {(page - 1) * data.meta.limit + 1}–
-              {Math.min(page * data.meta.limit, data.meta.total)} of{" "}
-              {data.meta.total}
+              {(page - 1) * data.meta.limit + 1}–{Math.min(page * data.meta.limit, data.meta.total)} of {data.meta.total}
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -219,13 +291,9 @@ export default function AdminEndClientsPage() {
               >
                 <ChevronLeft size={16} />
               </button>
-              <span className="px-3">
-                Page {page} of {data.meta.totalPages}
-              </span>
+              <span className="px-3">Page {page} of {data.meta.totalPages}</span>
               <button
-                onClick={() =>
-                  setPage((p) => Math.min(data.meta.totalPages, p + 1))
-                }
+                onClick={() => setPage((p) => Math.min(data.meta.totalPages, p + 1))}
                 disabled={page === data.meta.totalPages}
                 className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
               >
