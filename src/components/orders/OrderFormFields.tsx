@@ -29,7 +29,7 @@ export function OrderFormFields({ form }: Props) {
       {/* Payment Mode */}
       <div>
         <p className="text-sm font-medium text-gray-700 mb-3">Payment Type</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {(['cod', 'prepaid'] as const).map((mode) => {
             const selected = paymentMode === mode;
             return (
@@ -70,7 +70,7 @@ export function OrderFormFields({ form }: Props) {
       </div>
 
       {/* Order Amount + COD Amount */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
           label="Order Amount (₹)"
           type="number"
@@ -92,7 +92,7 @@ export function OrderFormFields({ form }: Props) {
       {/* Recipient */}
       <div>
         <p className="text-sm font-medium text-gray-700 mb-3">Recipient Details</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
             label="Name"
             placeholder="Recipient full name"
@@ -123,7 +123,7 @@ export function OrderFormFields({ form }: Props) {
             placeholder="Landmark / Area"
             {...register('recipient.address.line2')}
           />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input
               label="City"
               placeholder="City"
@@ -149,7 +149,7 @@ export function OrderFormFields({ form }: Props) {
       {/* Package */}
       <div>
         <p className="text-sm font-medium text-gray-700 mb-3">Package</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
             label="Weight (grams)"
             type="number"

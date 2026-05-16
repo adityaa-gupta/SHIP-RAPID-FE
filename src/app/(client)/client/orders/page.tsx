@@ -97,26 +97,28 @@ export default function ClientOrdersPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">My Orders</h1>
           <p className="mt-1 text-sm text-gray-500">Track and manage your shipments.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           {!kycApproved && (
             <span className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               KYC approval required to place orders
             </span>
           )}
-          <Button variant="outline" onClick={() => setShowBulkModal(true)} disabled={!kycApproved} className="flex items-center gap-2">
-            <Upload size={15} />
-            Bulk Upload
-          </Button>
-          <Button onClick={() => setShowForm(true)} disabled={!kycApproved} className="flex items-center gap-2">
-            <Plus size={15} />
-            Create Order
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setShowBulkModal(true)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
+              <Upload size={15} />
+              Bulk Upload
+            </Button>
+            <Button onClick={() => setShowForm(true)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
+              <Plus size={15} />
+              Create Order
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -147,7 +149,7 @@ export default function ClientOrdersPage() {
       )}
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-end gap-3 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100">
+      <div className="flex flex-wrap items-end gap-3 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100 overflow-x-auto">
         {/* Payment mode */}
         <div>
           <p className="text-xs font-medium text-gray-500 mb-1.5">Order Type</p>

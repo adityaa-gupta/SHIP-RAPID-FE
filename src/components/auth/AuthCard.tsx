@@ -9,7 +9,7 @@ interface AuthCardProps {
 
 export function AuthCard({ title, subtitle, children }: AuthCardProps) {
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-md px-4 sm:px-0">
       <div className="mb-8 flex flex-col items-center gap-3">
         <Logo />
         <div className="text-center">

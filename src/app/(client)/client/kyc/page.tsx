@@ -422,7 +422,7 @@ export default function KycPage() {
     editMode;
   return (
     <div className="w-full space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             KYC Verification
@@ -632,7 +632,7 @@ export default function KycPage() {
                 placeholder="Area / Landmark (optional)"
                 {...register("addressLine2")}
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="City"
                   placeholder="City"
@@ -646,7 +646,7 @@ export default function KycPage() {
                   {...register("addressState")}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Pincode"
                   placeholder="6-digit"
@@ -692,7 +692,7 @@ export default function KycPage() {
                 error={errors.businessName?.message}
                 {...register("businessName")}
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="PAN"
                   placeholder="ABCDE1234F"
@@ -726,7 +726,7 @@ export default function KycPage() {
                 />
               )}
               {businessType === "international_company" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="IEC"
                     placeholder="IEC number"
@@ -741,7 +741,7 @@ export default function KycPage() {
                   />
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Bank Account No."
                   placeholder="Account number"
