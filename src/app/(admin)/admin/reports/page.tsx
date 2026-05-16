@@ -12,6 +12,7 @@ import { DeliveryRateTrendChart }     from '@/components/reports/DeliveryRateTre
 import { StatePerformanceTable }      from '@/components/reports/StatePerformanceTable';
 import { StatusFunnelChart }          from '@/components/reports/StatusFunnelChart';
 import { WeeklyPatternChart }         from '@/components/reports/WeeklyPatternChart';
+import { AdminVsClientChart }         from '@/components/reports/AdminVsClientChart';
 
 const toISO = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -50,11 +51,14 @@ export default function AdminReportsPage() {
       {/* Section 12 — State performance table (full width, actionable) */}
       <StatePerformanceTable filters={filters} />
 
-      {/* Section 14 + 8 — Weekly pattern / top clients by volume */}
+      {/* Section 14 + admin-vs-client — Weekly pattern / order source split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <WeeklyPatternChart   filters={filters} />
-        <ClientActivityChart  filters={filters} />
+        <AdminVsClientChart   filters={filters} />
       </div>
+
+      {/* Top clients by volume */}
+      <ClientActivityChart filters={filters} />
 
       {/* Section 9 — Client growth full width */}
       <ClientGrowthChart filters={filters} />

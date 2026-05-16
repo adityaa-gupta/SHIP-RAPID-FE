@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     STATE_PERFORMANCE:           '/api/v1/admin/reports/state-performance',
     STATUS_FUNNEL:               '/api/v1/admin/reports/status-funnel',
     WEEKLY_PATTERN:              '/api/v1/admin/reports/weekly-pattern',
+    ADMIN_VS_CLIENT:             '/api/v1/admin/reports/admin-vs-client',
   },
   KYC: {
     SUBMIT: "/api/v1/kyc/submit",

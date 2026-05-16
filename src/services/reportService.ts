@@ -10,6 +10,7 @@ import type {
   StatePerformanceItem,
   StatusFunnelItem,
   WeeklyPatternItem,
+  AdminVsClientResponse,
   ReportFiltersState,
 } from '@/types/reports';
 
@@ -60,4 +61,9 @@ export async function fetchStatusFunnel(f: ReportFiltersState): Promise<StatusFu
 export async function fetchWeeklyPattern(f: ReportFiltersState): Promise<WeeklyPatternItem[]> {
   const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.WEEKLY_PATTERN, { params: filtersToParams(f) });
   return res.data.data as WeeklyPatternItem[];
+}
+
+export async function fetchAdminVsClient(f: ReportFiltersState): Promise<AdminVsClientResponse> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.ADMIN_VS_CLIENT, { params: filtersToParams(f) });
+  return res.data.data as AdminVsClientResponse;
 }

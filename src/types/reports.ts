@@ -82,6 +82,17 @@ export interface WeeklyPatternItem {
   count: number;
 }
 
+export interface AdminVsClientPoint {
+  date:     string;
+  byClient: number;
+  byAdmin:  number;
+}
+
+export interface AdminVsClientResponse {
+  groupBy: GroupBy;
+  series:  AdminVsClientPoint[];
+}
+
 export interface ReportFiltersState {
   from:     string;
   to:       string;
