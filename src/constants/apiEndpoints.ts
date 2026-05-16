@@ -38,7 +38,10 @@ export const API_ENDPOINTS = {
     CLIENT_ACTIVITY:             '/api/v1/admin/reports/client-activity',
     CLIENT_GROWTH:               '/api/v1/admin/reports/client-growth',
     CLIENT_STATUS_BREAKDOWN:     '/api/v1/admin/reports/client-status-breakdown',
-    ORDERS_PER_CLIENT_OVER_TIME: '/api/v1/admin/reports/orders-per-client-over-time',
+    DELIVERY_RATE_TREND:         '/api/v1/admin/reports/delivery-rate-trend',
+    STATE_PERFORMANCE:           '/api/v1/admin/reports/state-performance',
+    STATUS_FUNNEL:               '/api/v1/admin/reports/status-funnel',
+    WEEKLY_PATTERN:              '/api/v1/admin/reports/weekly-pattern',
   },
   KYC: {
     SUBMIT: "/api/v1/kyc/submit",

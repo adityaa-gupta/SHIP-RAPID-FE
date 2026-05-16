@@ -6,7 +6,10 @@ import type {
   ClientActivityItem,
   ClientGrowthResponse,
   ClientStatusItem,
-  OrdersPerClientOverTimeResponse,
+  DeliveryRateTrendResponse,
+  StatePerformanceItem,
+  StatusFunnelItem,
+  WeeklyPatternItem,
   ReportFiltersState,
 } from '@/types/reports';
 
@@ -39,7 +42,22 @@ export async function fetchClientStatusBreakdown(): Promise<ClientStatusItem[]> 
   return res.data.data as ClientStatusItem[];
 }
 
-export async function fetchOrdersPerClientOverTime(f: ReportFiltersState): Promise<OrdersPerClientOverTimeResponse> {
-  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.ORDERS_PER_CLIENT_OVER_TIME, { params: filtersToParams(f) });
-  return res.data.data as OrdersPerClientOverTimeResponse;
+export async function fetchDeliveryRateTrend(f: ReportFiltersState): Promise<DeliveryRateTrendResponse> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.DELIVERY_RATE_TREND, { params: filtersToParams(f) });
+  return res.data.data as DeliveryRateTrendResponse;
+}
+
+export async function fetchStatePerformance(f: ReportFiltersState): Promise<StatePerformanceItem[]> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.STATE_PERFORMANCE, { params: filtersToParams(f) });
+  return res.data.data as StatePerformanceItem[];
+}
+
+export async function fetchStatusFunnel(f: ReportFiltersState): Promise<StatusFunnelItem[]> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.STATUS_FUNNEL, { params: filtersToParams(f) });
+  return res.data.data as StatusFunnelItem[];
+}
+
+export async function fetchWeeklyPattern(f: ReportFiltersState): Promise<WeeklyPatternItem[]> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_REPORTS.WEEKLY_PATTERN, { params: filtersToParams(f) });
+  return res.data.data as WeeklyPatternItem[];
 }

@@ -50,22 +50,36 @@ export interface ClientStatusItem {
   count:  number;
 }
 
-export interface ClientSeriesPoint {
-  date:     string;
-  clientId: string;
-  count:    number;
+export interface DeliveryRateTrendPoint {
+  date:         string;
+  deliveryRate: number;
+  rtoRate:      number;
+  total:        number;
 }
 
-export interface ClientInfo {
-  clientId:    string;
-  clientName:  string | null;
-  clientEmail?: string;
-}
-
-export interface OrdersPerClientOverTimeResponse {
+export interface DeliveryRateTrendResponse {
   groupBy: GroupBy;
-  clients: ClientInfo[];
-  series:  ClientSeriesPoint[];
+  series:  DeliveryRateTrendPoint[];
+}
+
+export interface StatePerformanceItem {
+  state:        string;
+  total:        number;
+  delivered:    number;
+  rto:          number;
+  exceptions:   number;
+  deliveryRate: number;
+  rtoRate:      number;
+}
+
+export interface StatusFunnelItem {
+  status: string;
+  count:  number;
+}
+
+export interface WeeklyPatternItem {
+  day:   string;
+  count: number;
 }
 
 export interface ReportFiltersState {

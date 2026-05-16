@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import type { ReportFiltersState } from '@/types/reports';
-import { ReportFilters }                from '@/components/reports/ReportFilters';
-import { KpiCards }                     from '@/components/reports/KpiCards';
-import { OrdersOverTimeChart }          from '@/components/reports/OrdersOverTimeChart';
-import { ClientActivityChart }          from '@/components/reports/ClientActivityChart';
-import { ClientGrowthChart }            from '@/components/reports/ClientGrowthChart';
-import { ClientStatusBreakdownChart }   from '@/components/reports/ClientStatusBreakdownChart';
-import { OrdersPerClientOverTimeChart } from '@/components/reports/OrdersPerClientOverTimeChart';
+import { ReportFilters }              from '@/components/reports/ReportFilters';
+import { KpiCards }                   from '@/components/reports/KpiCards';
+import { OrdersOverTimeChart }        from '@/components/reports/OrdersOverTimeChart';
+import { ClientActivityChart }        from '@/components/reports/ClientActivityChart';
+import { ClientGrowthChart }          from '@/components/reports/ClientGrowthChart';
+import { ClientStatusBreakdownChart } from '@/components/reports/ClientStatusBreakdownChart';
+import { DeliveryRateTrendChart }     from '@/components/reports/DeliveryRateTrendChart';
+import { StatePerformanceTable }      from '@/components/reports/StatePerformanceTable';
+import { StatusFunnelChart }          from '@/components/reports/StatusFunnelChart';
+import { WeeklyPatternChart }         from '@/components/reports/WeeklyPatternChart';
 
 const toISO = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -35,19 +38,31 @@ export default function AdminReportsPage() {
       {/* Section 1 — KPI cards */}
       <KpiCards filters={filters} />
 
-      {/* Section 2 + 8 — Orders over time / top clients by volume */}
+      {/* Section 11 — Delivery quality (full width, most important operational chart) */}
+      <DeliveryRateTrendChart filters={filters} />
+
+      {/* Section 2 + 13 — Volume over time / status funnel */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <OrdersOverTimeChart filters={filters} />
-        <ClientActivityChart filters={filters} />
+        <OrdersOverTimeChart  filters={filters} />
+        <StatusFunnelChart    filters={filters} />
+      </div>
+
+      {/* Section 12 — State performance table (full width, actionable) */}
+      <StatePerformanceTable filters={filters} />
+
+      {/* Section 14 + 8 — Weekly pattern / top clients by volume */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <WeeklyPatternChart   filters={filters} />
+        <ClientActivityChart  filters={filters} />
       </div>
 
       {/* Section 9 — Client growth full width */}
       <ClientGrowthChart filters={filters} />
 
-      {/* Section 10 + 11 — Client status snapshot / per-client order trend */}
+      {/* Section 10 — Client status snapshot */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ClientStatusBreakdownChart />
-        <OrdersPerClientOverTimeChart filters={filters} />
+        <div /> {/* placeholder for a future chart */}
       </div>
     </div>
   );

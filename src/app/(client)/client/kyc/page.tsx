@@ -14,7 +14,9 @@ import {
   AlertCircle,
   Clock,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
+import { usePincodeAutofill } from "@/hooks/usePincodeAutofill";
 import { useAuthStore } from "@/store/authStore";
 import { kycService } from "@/services/kycService";
 import { extractApiError } from "@/utils/apiError";
@@ -277,14 +279,7 @@ export default function KycPage() {
   const [savingDraft, setSavingDraft] = useState(false);
   const [editMode, setEditMode] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    getValues,
-    formState: { errors },
-    reset,
-  } = useForm<KycFormValues>({
+  const form = useForm<KycFormValues>({
     resolver: zodResolver(kycSchema),
     defaultValues: {
       addressCountry: "India",
@@ -312,6 +307,15 @@ export default function KycPage() {
         }
       : undefined,
   });
+
+  const { register, handleSubmit, watch, getValues, formState: { errors }, reset } = form;
+
+  const { loading: pincodeLoading, notFound: pincodeNotFound } = usePincodeAutofill(
+    form,
+    'addressPincode',
+    'addressCity',
+    'addressState',
+  );
 
   const businessType = watch("businessType") as BusinessType;
   const requiredDocTypes = REQUIRED_DOCS[businessType] ?? [];
@@ -621,6 +625,37 @@ export default function KycPage() {
               >
                 <Plus size={13} /> Add alternate mobile
               </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Pincode"
+                  placeholder="6-digit — city & state auto-fill"
+                  inputMode="numeric"
+                  maxLength={6}
+                  error={pincodeNotFound ? "Pincode not found" : errors.addressPincode?.message}
+                  endIcon={pincodeLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
+                  {...register("addressPincode")}
+                />
+                <Input
+                  label="Country"
+                  placeholder="Country"
+                  error={errors.addressCountry?.message}
+                  {...register("addressCountry")}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="City"
+                  placeholder="Auto-filled from pincode"
+                  error={errors.addressCity?.message}
+                  {...register("addressCity")}
+                />
+                <Input
+                  label="State"
+                  placeholder="Auto-filled from pincode"
+                  error={errors.addressState?.message}
+                  {...register("addressState")}
+                />
+              </div>
               <Input
                 label="Address Line 1"
                 placeholder="House / Flat / Street"
@@ -632,36 +667,6 @@ export default function KycPage() {
                 placeholder="Area / Landmark (optional)"
                 {...register("addressLine2")}
               />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="City"
-                  placeholder="City"
-                  error={errors.addressCity?.message}
-                  {...register("addressCity")}
-                />
-                <Input
-                  label="State"
-                  placeholder="State"
-                  error={errors.addressState?.message}
-                  {...register("addressState")}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Pincode"
-                  placeholder="6-digit"
-                  inputMode="numeric"
-                  maxLength={6}
-                  error={errors.addressPincode?.message}
-                  {...register("addressPincode")}
-                />
-                <Input
-                  label="Country"
-                  placeholder="Country"
-                  error={errors.addressCountry?.message}
-                  {...register("addressCountry")}
-                />
-              </div>
             </Section>
 
             {/* ── Col 2: Business Details ── */}
