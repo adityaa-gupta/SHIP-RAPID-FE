@@ -3,11 +3,13 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Search, ChevronLeft, ChevronRight, UserPlus, ShoppingBag,
+  Search, ChevronLeft, ChevronRight, UserPlus, ShoppingBag, Download,
   MoreHorizontal, Mail, Activity, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { listClients, resendInvite } from "@/services/clientService";
+import { downloadCsv } from "@/utils/downloadCsv";
+import { API_ENDPOINTS } from "@/constants/apiEndpoints";
 import { ROUTES } from "@/constants/routes";
 import { InviteClientModal } from "./InviteClientModal";
 import { PlaceOrderModal } from "../orders/PlaceOrderModal";
@@ -102,6 +104,7 @@ export default function AdminEndClientsPage() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [orderTarget, setOrderTarget] = useState<{ id: string; name: string; status: string } | null>(null);
   const [activityTarget, setActivityTarget] = useState<{ id: string; name: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -122,6 +125,21 @@ export default function AdminEndClientsPage() {
     setPage(1);
   };
 
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      await downloadCsv(API_ENDPOINTS.ADMIN_CLIENTS.EXPORT, `clients-${date}.csv`, {
+        status: statusFilter || undefined,
+        search: search       || undefined,
+      });
+    } catch {
+      toast.error("Export failed. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const STATUS_TABS = [
     { label: "All", value: "" },
     { label: "Invited", value: "invited" },
@@ -140,13 +158,23 @@ export default function AdminEndClientsPage() {
             Invite and manage end-clients, review KYC submissions.
           </p>
         </div>
-        <button
-          onClick={() => setShowInviteModal(true)}
-          className="flex items-center gap-2 px-4 h-9 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
-        >
-          <UserPlus size={15} />
-          Invite Client
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 h-9 text-sm font-medium border border-gray-300 text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-60"
+          >
+            <Download size={15} />
+            {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+          <button
+            onClick={() => setShowInviteModal(true)}
+            className="flex items-center gap-2 px-4 h-9 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
+          >
+            <UserPlus size={15} />
+            Invite Client
+          </button>
+        </div>
       </div>
 
       {showInviteModal && (

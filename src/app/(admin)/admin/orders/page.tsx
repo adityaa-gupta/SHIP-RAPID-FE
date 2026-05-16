@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Upload, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown, X } from 'lucide-react';
+import { Plus, Upload, Download, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { adminListOrders } from '@/services/orderService';
 import { Button } from '@/components/ui/Button';
 import { PlaceOrderModal } from './PlaceOrderModal';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
+import { downloadCsv } from '@/utils/downloadCsv';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const STATUS_COLORS: Record<string, string> = {
   created:          'bg-gray-100 text-gray-600',
@@ -41,6 +44,7 @@ export default function AdminOrdersPage() {
   const [sort, setSort]                   = useState<'desc' | 'asc'>('desc');
   const [showModal, setShowModal]         = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [exporting, setExporting]         = useState(false);
 
   const params = {
     page,
@@ -74,6 +78,25 @@ export default function AdminOrdersPage() {
     return (v: string) => { setter(v); setPage(1); };
   }
 
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      await downloadCsv(API_ENDPOINTS.ADMIN_ORDERS.EXPORT, `orders-${date}.csv`, {
+        status:      statusFilter || undefined,
+        paymentMode: paymentMode  || undefined,
+        minAmount:   minAmount    || undefined,
+        maxAmount:   maxAmount    || undefined,
+        fromDate:    fromDate     || undefined,
+        toDate:      toDate       || undefined,
+      });
+    } catch {
+      toast.error('Export failed. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -83,6 +106,10 @@ export default function AdminOrdersPage() {
           <p className="mt-1 text-sm text-gray-500">All shipment orders across clients.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={exporting} className="flex items-center gap-2">
+            <Download size={15} />
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </Button>
           <Button variant="outline" onClick={() => setShowBulkModal(true)} className="flex items-center gap-2">
             <Upload size={15} />
             Bulk Upload

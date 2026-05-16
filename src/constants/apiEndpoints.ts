@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
   ADMIN_CLIENTS: {
     INVITE: "/api/v1/admin/clients/invite",
     LIST: "/api/v1/admin/clients",
+    EXPORT: "/api/v1/admin/clients/export",
     DETAIL: (id: string) => `/api/v1/admin/clients/${id}`,
     RESEND_INVITE: (id: string) => `/api/v1/admin/clients/${id}/resend-invite`,
   },
@@ -29,6 +30,7 @@ export const API_ENDPOINTS = {
   ADMIN_ORDERS: {
     CREATE:      "/api/v1/admin/orders",
     LIST:        "/api/v1/admin/orders",
+    EXPORT:      "/api/v1/admin/orders/export",
     DETAIL:      (id: string) => `/api/v1/admin/orders/${id}`,
     BULK_UPLOAD: "/api/v1/admin/orders/bulk",
   },
