@@ -32,6 +32,14 @@ export const API_ENDPOINTS = {
     DETAIL:      (id: string) => `/api/v1/admin/orders/${id}`,
     BULK_UPLOAD: "/api/v1/admin/orders/bulk",
   },
+  ADMIN_REPORTS: {
+    SUMMARY:                     '/api/v1/admin/reports/summary',
+    ORDERS_OVER_TIME:            '/api/v1/admin/reports/orders-over-time',
+    CLIENT_ACTIVITY:             '/api/v1/admin/reports/client-activity',
+    CLIENT_GROWTH:               '/api/v1/admin/reports/client-growth',
+    CLIENT_STATUS_BREAKDOWN:     '/api/v1/admin/reports/client-status-breakdown',
+    ORDERS_PER_CLIENT_OVER_TIME: '/api/v1/admin/reports/orders-per-client-over-time',
+  },
   KYC: {
     SUBMIT: "/api/v1/kyc/submit",
     SAVE_DRAFT: "/api/v1/kyc/save-draft",
