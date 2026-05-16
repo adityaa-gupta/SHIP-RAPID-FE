@@ -631,7 +631,7 @@ export default function KycPage() {
                   placeholder="6-digit — city & state auto-fill"
                   inputMode="numeric"
                   maxLength={6}
-                  error={pincodeNotFound ? "Pincode not found" : errors.addressPincode?.message}
+                  error={errors.addressPincode?.message}
                   endIcon={pincodeLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
                   {...register("addressPincode")}
                 />

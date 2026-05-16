@@ -150,7 +150,7 @@ export function OrderFormFields({ form }: Props) {
               label="Pincode"
               placeholder="6-digit"
               maxLength={6}
-              error={pincodeNotFound ? 'Pincode not found' : e.recipient?.address?.pincode?.message}
+              error={e.recipient?.address?.pincode?.message}
               endIcon={pincodeLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
               {...register('recipient.address.pincode')}
             />
