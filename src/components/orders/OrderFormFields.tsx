@@ -3,7 +3,9 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 import { useEffect } from 'react';
 import { type UseFormReturn, type FieldValues } from 'react-hook-form';
+import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
+import { usePincodeAutofill } from '@/hooks/usePincodeAutofill';
 
 interface Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -16,6 +18,14 @@ export function OrderFormFields({ form }: Props) {
   const e = errors as any;
 
   const paymentMode = watch('paymentMode') as 'cod' | 'prepaid' | undefined;
+
+  const { loading: pincodeLoading, notFound: pincodeNotFound } = usePincodeAutofill(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    form as any,
+    'recipient.address.pincode',
+    'recipient.address.city',
+    'recipient.address.state',
+  );
 
   // Auto-zero codAmount when switching to prepaid
   useEffect(() => {
@@ -126,20 +136,22 @@ export function OrderFormFields({ form }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input
               label="City"
-              placeholder="City"
+              placeholder="Auto-filled from pincode"
               error={e.recipient?.address?.city?.message}
               {...register('recipient.address.city')}
             />
             <Input
               label="State"
-              placeholder="State"
+              placeholder="Auto-filled from pincode"
               error={e.recipient?.address?.state?.message}
               {...register('recipient.address.state')}
             />
             <Input
               label="Pincode"
               placeholder="6-digit"
-              error={e.recipient?.address?.pincode?.message}
+              maxLength={6}
+              error={pincodeNotFound ? 'Pincode not found' : e.recipient?.address?.pincode?.message}
+              endIcon={pincodeLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
               {...register('recipient.address.pincode')}
             />
           </div>
