@@ -88,8 +88,10 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        // Refresh failed, clear token and state (zustand will handle redirect)
         localStorage.removeItem('accessToken');
+        localStorage.removeItem('auth-store');
+        sessionStorage.setItem('session_expired', '1');
+        window.location.replace('/login');
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
