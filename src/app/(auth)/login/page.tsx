@@ -104,8 +104,8 @@ export default function LoginPage() {
                   transition: `opacity 0.4s ease ${0.25 + i * 0.09}s, transform 0.4s ease ${0.25 + i * 0.09}s`,
                 }}
               >
-                <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={14} className="text-white" />
+                <div className="h-7 w-7 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={14} className="text-gold" />
                 </div>
                 <span className="text-white/85 text-sm">{text}</span>
               </li>

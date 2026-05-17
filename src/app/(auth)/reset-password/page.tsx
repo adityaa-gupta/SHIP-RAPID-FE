@@ -42,8 +42,8 @@ const leftTips = (
   <ul className="mt-8 space-y-4">
     {TIPS.map(({ icon: Icon, text }) => (
       <li key={text} className="flex items-center gap-3.5">
-        <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-          <Icon size={13} className="text-white" />
+        <div className="h-7 w-7 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+          <Icon size={13} className="text-gold" />
         </div>
         <span className="text-white/80 text-sm">{text}</span>
       </li>

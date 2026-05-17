@@ -26,8 +26,8 @@ const leftSteps = (
   <ol className="mt-8 space-y-5">
     {STEPS.map(({ n, label, sub }) => (
       <li key={n} className="flex items-start gap-4">
-        <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-          <span className="text-white text-sm font-bold">{n}</span>
+        <div className="h-8 w-8 rounded-full bg-gold/20 flex items-center justify-center shrink-0 mt-0.5">
+          <span className="text-gold text-sm font-bold">{n}</span>
         </div>
         <div>
           <p className="text-white/90 text-sm font-semibold leading-tight">{label}</p>
