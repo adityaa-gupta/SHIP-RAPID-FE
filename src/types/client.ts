@@ -7,6 +7,7 @@ export interface Client {
   status: string;
   deliveryType: 'manual' | 'auto';
   createdAt: string;
+  kycStatus: string | null;
 }
 
 export const inviteClientSchema = z.object({

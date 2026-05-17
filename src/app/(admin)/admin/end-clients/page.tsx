@@ -29,8 +29,17 @@ const STATUS_COLORS: Record<string, string> = {
   inactive: "bg-gray-100 text-gray-500",
 };
 
+const STATUS_LABELS: Record<string, string> = {
+  pending:  'KYC Under Review',
+  invited:  'Invited',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  on_hold:  'On Hold',
+  inactive: 'Inactive',
+};
+
 function formatStatus(s: string) {
-  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return STATUS_LABELS[s] ?? s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatDate(iso: string) {
@@ -45,13 +54,14 @@ interface ActionsMenuProps {
   clientId: string;
   clientName: string;
   status: string;
+  kycStatus: string | null;
   onPlaceOrder: () => void;
   onViewActivity: () => void;
   onResendInvite: () => void;
   onViewDetails: () => void;
 }
 
-function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails }: ActionsMenuProps) {
+function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails }: ActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -98,7 +108,7 @@ function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivit
             <Eye size={14} />
             View Details
           </button>
-          {status === "pending" && (
+          {kycStatus === "submitted" && (
             <button
               onClick={() => { onViewDetails(); setOpen(false); }}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 font-medium"
@@ -218,7 +228,7 @@ export default function AdminEndClientsPage() {
   const STATUS_TABS = [
     { label: "All", value: "" },
     { label: "Invited", value: "invited" },
-    { label: "Pending KYC", value: "pending" },
+    { label: "KYC Under Review", value: "pending" },
     { label: "Approved", value: "approved" },
     { label: "On Hold", value: "on_hold" },
     { label: "Rejected", value: "rejected" },
@@ -392,6 +402,7 @@ export default function AdminEndClientsPage() {
                       clientId={client.id}
                       clientName={client.name ?? client.email}
                       status={client.status}
+                      kycStatus={client.kycStatus}
                       onViewDetails={() => router.push(ROUTES.ADMIN_END_CLIENT_DETAIL(client.id))}
                       onPlaceOrder={() => setOrderTarget({ id: client.id, name: client.name ?? client.email, status: client.status })}
                       onViewActivity={() => setActivityTarget({ id: client.id, name: client.name ?? client.email })}
