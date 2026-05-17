@@ -143,6 +143,11 @@ export default function AdminEndClientsPage() {
 
   const queryClient = useQueryClient();
 
+  const DELIVERY_TYPE_OPTIONS: MultiSelectOption[] = [
+    { value: "manual", label: "Manual" },
+    { value: "auto",   label: "Auto" },
+  ];
+
   const clientParams = {
     page,
     limit:        10,
@@ -200,11 +205,6 @@ export default function AdminEndClientsPage() {
       setExporting(false);
     }
   }
-
-  const DELIVERY_TYPE_OPTIONS: MultiSelectOption[] = [
-    { value: "manual", label: "Manual" },
-    { value: "auto",   label: "Auto" },
-  ];
 
   const STATUS_TABS = [
     { label: "All", value: "" },
