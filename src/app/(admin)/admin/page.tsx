@@ -17,9 +17,8 @@ import { AdminVsClientChart }         from '@/components/reports/AdminVsClientCh
 const toISO = (d: Date) => d.toISOString().slice(0, 10);
 
 const defaultFilters: ReportFiltersState = {
-  from:     toISO(new Date(Date.now() - 30 * 86_400_000)),
-  to:       toISO(new Date()),
-  clientId: 'all',
+  from: toISO(new Date(Date.now() - 30 * 86_400_000)),
+  to:   toISO(new Date()),
 };
 
 export default function AdminDashboardPage() {

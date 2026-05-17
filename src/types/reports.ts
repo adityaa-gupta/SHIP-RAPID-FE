@@ -94,7 +94,6 @@ export interface AdminVsClientResponse {
 }
 
 export interface ReportFiltersState {
-  from:     string;
-  to:       string;
-  clientId: string;
+  from: string;
+  to:   string;
 }
