@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Plus, Upload, Download, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminListOrders } from '@/services/orderService';
@@ -10,6 +10,8 @@ import { PlaceOrderModal } from './PlaceOrderModal';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
 import { downloadCsv } from '@/utils/downloadCsv';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
+import { MultiSelectDropdown } from '@/components/ui/MultiSelectDropdown';
+import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
 
 const STATUS_COLORS: Record<string, string> = {
   created:          'bg-gray-100 text-gray-600',
@@ -33,40 +35,71 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+const ORDER_TYPE_OPTIONS: MultiSelectOption[] = [
+  { value: 'cod',     label: 'COD' },
+  { value: 'prepaid', label: 'Prepaid' },
+];
+
+const SOURCE_OPTIONS: MultiSelectOption[] = [
+  { value: 'admin',  label: 'Admin' },
+  { value: 'client', label: 'Client' },
+];
+
 export default function AdminOrdersPage() {
-  const [page, setPage]                   = useState(1);
-  const [statusFilter, setStatusFilter]   = useState('');
-  const [paymentMode, setPaymentMode]     = useState('');
-  const [minAmount, setMinAmount]         = useState('');
-  const [maxAmount, setMaxAmount]         = useState('');
-  const [fromDate, setFromDate]           = useState('');
-  const [toDate, setToDate]               = useState('');
-  const [sort, setSort]                   = useState<'desc' | 'asc'>('desc');
-  const [showModal, setShowModal]         = useState(false);
-  const [showBulkModal, setShowBulkModal] = useState(false);
-  const [exporting, setExporting]         = useState(false);
+  const [page, setPage]                     = useState(1);
+  const [statusFilter, setStatusFilter]     = useState('');
+  const [paymentModes, setPaymentModes]     = useState<string[]>([]);
+  const [sources, setSources]               = useState<string[]>([]);
+  const [minAmount, setMinAmount]           = useState('');
+  const [maxAmount, setMaxAmount]           = useState('');
+  const [fromDate, setFromDate]             = useState('');
+  const [toDate, setToDate]                 = useState('');
+  const [sort, setSort]                     = useState<'desc' | 'asc'>('desc');
+  const [showModal, setShowModal]           = useState(false);
+  const [showBulkModal, setShowBulkModal]   = useState(false);
+  const [exporting, setExporting]           = useState(false);
+
+  const queryClient = useQueryClient();
 
   const params = {
     page,
-    limit: 10,
+    limit:       10,
     status:      statusFilter || undefined,
-    paymentMode: paymentMode  || undefined,
-    minAmount:   minAmount    ? Number(minAmount)  : undefined,
-    maxAmount:   maxAmount    ? Number(maxAmount)  : undefined,
-    fromDate:    fromDate     || undefined,
-    toDate:      toDate       || undefined,
+    paymentMode: paymentModes.length > 0 && paymentModes.length < ORDER_TYPE_OPTIONS.length
+      ? paymentModes.join(',')
+      : undefined,
+    source: sources.length > 0 && sources.length < SOURCE_OPTIONS.length
+      ? sources.join(',')
+      : undefined,
+    minAmount:   minAmount  ? Number(minAmount)  : undefined,
+    maxAmount:   maxAmount  ? Number(maxAmount)  : undefined,
+    fromDate:    fromDate   || undefined,
+    toDate:      toDate     || undefined,
     sort,
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['admin-orders', params],
-    queryFn:  () => adminListOrders(params),
+    queryKey:        ['admin-orders', params],
+    queryFn:         () => adminListOrders(params),
+    placeholderData: keepPreviousData,
   });
 
-  const hasActiveFilters = paymentMode || minAmount || maxAmount || fromDate || toDate;
+  // Prefetch the next page so clicking "Next" is instant
+  useEffect(() => {
+    if (data && page < data.meta.totalPages) {
+      const nextParams = { ...params, page: page + 1 };
+      queryClient.prefetchQuery({
+        queryKey: ['admin-orders', nextParams],
+        queryFn:  () => adminListOrders(nextParams),
+      });
+    }
+  }, [data, page, queryClient]);
+
+  const hasActiveFilters = paymentModes.length > 0 || sources.length > 0 || minAmount || maxAmount || fromDate || toDate;
 
   function clearFilters() {
-    setPaymentMode('');
+    setPaymentModes([]);
+    setSources([]);
     setMinAmount('');
     setMaxAmount('');
     setFromDate('');
@@ -84,11 +117,16 @@ export default function AdminOrdersPage() {
       const date = new Date().toISOString().slice(0, 10);
       await downloadCsv(API_ENDPOINTS.ADMIN_ORDERS.EXPORT, `orders-${date}.csv`, {
         status:      statusFilter || undefined,
-        paymentMode: paymentMode  || undefined,
-        minAmount:   minAmount    || undefined,
-        maxAmount:   maxAmount    || undefined,
-        fromDate:    fromDate     || undefined,
-        toDate:      toDate       || undefined,
+        paymentMode: paymentModes.length > 0 && paymentModes.length < ORDER_TYPE_OPTIONS.length
+          ? paymentModes.join(',')
+          : undefined,
+        source: sources.length > 0 && sources.length < SOURCE_OPTIONS.length
+          ? sources.join(',')
+          : undefined,
+        minAmount:   minAmount || undefined,
+        maxAmount:   maxAmount || undefined,
+        fromDate:    fromDate  || undefined,
+        toDate:      toDate    || undefined,
       });
     } catch {
       toast.error('Export failed. Please try again.');
@@ -140,23 +178,27 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-end gap-3 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100">
-        {/* Payment mode */}
+      <div className="flex flex-wrap items-end gap-4 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100">
+        {/* Order Type */}
         <div>
           <p className="text-xs font-medium text-gray-500 mb-1.5">Order Type</p>
-          <div className="flex gap-1">
-            {[['', 'All'], ['cod', 'COD'], ['prepaid', 'Prepaid']].map(([val, label]) => (
-              <button
-                key={val}
-                onClick={() => handleFilterChange(setPaymentMode)(val)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  paymentMode === val ? 'bg-brand text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MultiSelectDropdown
+            options={ORDER_TYPE_OPTIONS}
+            selected={paymentModes}
+            onChange={(v) => { setPaymentModes(v); setPage(1); }}
+            placeholder="All"
+          />
+        </div>
+
+        {/* Source */}
+        <div>
+          <p className="text-xs font-medium text-gray-500 mb-1.5">Source</p>
+          <MultiSelectDropdown
+            options={SOURCE_OPTIONS}
+            selected={sources}
+            onChange={(v) => { setSources(v); setPage(1); }}
+            placeholder="All"
+          />
         </div>
 
         {/* Amount range */}
@@ -205,7 +247,7 @@ export default function AdminOrdersPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="flex items-center gap-1 h-8 px-3 text-xs text-gray-500 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1 h-8 px-3 text-xs text-gray-500 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 transition-colors self-end"
           >
             <X size={12} />
             Clear

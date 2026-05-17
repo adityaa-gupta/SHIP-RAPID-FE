@@ -34,10 +34,9 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-store',
-      partialize: (state) => ({
-        user: state.user,
-        accessToken: state.accessToken,
-      }),
+      // accessToken is not persisted here — the standalone localStorage.accessToken key
+      // is the source of truth (written by setAuth and updated by the axios interceptor on refresh)
+      partialize: (state) => ({ user: state.user }),
     },
   ),
 );

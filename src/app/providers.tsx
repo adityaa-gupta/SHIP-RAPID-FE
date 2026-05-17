@@ -8,7 +8,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: 1, staleTime: 30_000 },
+          queries: {
+            retry: 1,
+            staleTime: 5 * 60_000,       // 5 min — mutations still invalidate immediately
+            refetchOnWindowFocus: false,  // don't blast the API every time a tab regains focus
+          },
         },
       }),
   );

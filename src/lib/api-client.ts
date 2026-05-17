@@ -77,10 +77,9 @@ apiClient.interceptors.response.use(
         const res = await axios.post(`${BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {}, { withCredentials: true });
         
         const newAccessToken = res.data.data.accessToken;
-        
-        // Save new token
+
+        // Update standalone key (what the request interceptor reads)
         localStorage.setItem('accessToken', newAccessToken);
-        
         apiClient.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
         originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
         

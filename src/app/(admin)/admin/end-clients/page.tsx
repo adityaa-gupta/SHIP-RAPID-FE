@@ -3,11 +3,14 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
-  Search, ChevronLeft, ChevronRight, UserPlus, ShoppingBag, Download,
+  Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
+  UserPlus, ShoppingBag, Download,
   MoreHorizontal, Mail, Activity, Users, Eye,
 } from "lucide-react";
+import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
+import type { MultiSelectOption } from "@/components/ui/MultiSelectDropdown";
 import { toast } from "sonner";
 import { listClients, resendInvite } from "@/services/clientService";
 import { downloadCsv } from "@/utils/downloadCsv";
@@ -130,6 +133,8 @@ export default function AdminEndClientsPage() {
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [deliveryTypes, setDeliveryTypes] = useState<string[]>([]);
+  const [sort, setSort] = useState<"desc" | "asc">("desc");
   const [page, setPage] = useState(1);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [orderTarget, setOrderTarget] = useState<{ id: string; name: string; status: string } | null>(null);
@@ -138,10 +143,33 @@ export default function AdminEndClientsPage() {
 
   const queryClient = useQueryClient();
 
+  const clientParams = {
+    page,
+    limit:        10,
+    status:       statusFilter || undefined,
+    deliveryType: deliveryTypes.length > 0 && deliveryTypes.length < DELIVERY_TYPE_OPTIONS.length
+      ? deliveryTypes.join(',')
+      : undefined,
+    search:       search || undefined,
+    sort:         sort === "asc" ? "createdAt" : "-createdAt",
+  };
+
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["clients", statusFilter, search, page],
-    queryFn: () => listClients({ page, limit: 10, status: statusFilter || undefined, search: search || undefined }),
+    queryKey:        ["clients", clientParams],
+    queryFn:         () => listClients(clientParams),
+    placeholderData: keepPreviousData,
   });
+
+  // Prefetch next page so clicking "Next" is instant
+  useEffect(() => {
+    if (data && page < data.meta.totalPages) {
+      const nextParams = { ...clientParams, page: page + 1 };
+      queryClient.prefetchQuery({
+        queryKey: ["clients", nextParams],
+        queryFn:  () => listClients(nextParams),
+      });
+    }
+  }, [data, page, queryClient]);
 
   const resendMutation = useMutation({
     mutationFn: (clientId: string) => resendInvite(clientId),
@@ -160,8 +188,11 @@ export default function AdminEndClientsPage() {
     try {
       const date = new Date().toISOString().slice(0, 10);
       await downloadCsv(API_ENDPOINTS.ADMIN_CLIENTS.EXPORT, `clients-${date}.csv`, {
-        status: statusFilter || undefined,
-        search: search       || undefined,
+        status:       statusFilter || undefined,
+        deliveryType: deliveryTypes.length > 0 && deliveryTypes.length < DELIVERY_TYPE_OPTIONS.length
+          ? deliveryTypes.join(',')
+          : undefined,
+        search:       search       || undefined,
       });
     } catch {
       toast.error("Export failed. Please try again.");
@@ -169,6 +200,11 @@ export default function AdminEndClientsPage() {
       setExporting(false);
     }
   }
+
+  const DELIVERY_TYPE_OPTIONS: MultiSelectOption[] = [
+    { value: "manual", label: "Manual" },
+    { value: "auto",   label: "Auto" },
+  ];
 
   const STATUS_TABS = [
     { label: "All", value: "" },
@@ -243,8 +279,20 @@ export default function AdminEndClientsPage() {
         ))}
       </div>
 
-      {/* Search */}
-      <form onSubmit={handleSearch} className="flex gap-2 max-w-sm">
+      {/* Delivery type filter + Search row */}
+      <div className="flex items-center gap-4 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-medium text-gray-500">Delivery Type:</span>
+          <MultiSelectDropdown
+            options={DELIVERY_TYPE_OPTIONS}
+            selected={deliveryTypes}
+            onChange={(v) => { setDeliveryTypes(v); setPage(1); }}
+            placeholder="All"
+          />
+        </div>
+
+        {/* Search */}
+        <form onSubmit={handleSearch} className="flex gap-2 max-w-sm flex-1">
         <div className="flex-1 relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input
@@ -267,7 +315,8 @@ export default function AdminEndClientsPage() {
             Clear
           </button>
         )}
-      </form>
+        </form>
+      </div>
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
@@ -278,7 +327,15 @@ export default function AdminEndClientsPage() {
                 <th className="px-5 py-3.5 font-medium text-gray-500">Name</th>
                 <th className="px-5 py-3.5 font-medium text-gray-500">Email</th>
                 <th className="px-5 py-3.5 font-medium text-gray-500">Delivery Type</th>
-                <th className="px-5 py-3.5 font-medium text-gray-500">Joined</th>
+                <th className="px-5 py-3.5">
+                  <button
+                    onClick={() => { setSort((s) => s === "desc" ? "asc" : "desc"); setPage(1); }}
+                    className="flex items-center gap-1 font-medium text-gray-500 hover:text-gray-700 transition-colors"
+                  >
+                    Joined
+                    {sort === "desc" ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+                  </button>
+                </th>
                 <th className="px-5 py-3.5 font-medium text-gray-500">Status</th>
                 <th className="px-5 py-3.5"></th>
               </tr>

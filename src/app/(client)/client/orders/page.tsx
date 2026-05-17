@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -63,9 +63,20 @@ export default function ClientOrdersPage() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['my-orders', params],
-    queryFn: () => listMyOrders(params),
+    queryKey:        ['my-orders', params],
+    queryFn:         () => listMyOrders(params),
+    placeholderData: keepPreviousData,
   });
+
+  useEffect(() => {
+    if (data && page < data.meta.totalPages) {
+      const nextParams = { ...params, page: page + 1 };
+      queryClient.prefetchQuery({
+        queryKey: ['my-orders', nextParams],
+        queryFn:  () => listMyOrders(nextParams),
+      });
+    }
+  }, [data, page, queryClient]);
 
   const form = useForm<CreateOrderFormValues>({
     resolver: zodResolver(createOrderSchema) as never,

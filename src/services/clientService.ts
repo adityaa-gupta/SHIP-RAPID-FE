@@ -12,6 +12,8 @@ export async function listClients(params?: {
   limit?: number;
   status?: string;
   search?: string;
+  sort?: string;
+  deliveryType?: string;
 }): Promise<{ data: Client[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
   const res = await apiClient.get(API_ENDPOINTS.ADMIN_CLIENTS.LIST, { params });
   return { data: res.data.data, meta: res.data.meta };
