@@ -12,19 +12,19 @@ import { extractApiError } from '@/utils/apiError';
 
 // Column definitions (used for the column reference chips in the UI)
 const COLUMNS = [
-  { key: 'recipient_name',  required: true  },
-  { key: 'recipient_phone', required: true  },
-  { key: 'address_line1',   required: true  },
-  { key: 'address_line2',   required: false },
-  { key: 'city',            required: true  },
-  { key: 'state',           required: true  },
-  { key: 'pincode',         required: true  },
-  { key: 'weight_grams',    required: true  },
-  { key: 'order_type',      required: true  },
-  { key: 'order_amount',    required: true  },
-  { key: 'description',     required: false },
-  { key: 'cod_amount',      required: false },
-  { key: 'notes',           required: false },
+  { key: 'recipient_name',  label: 'Recipient Name',   required: true  },
+  { key: 'recipient_phone', label: 'Phone',            required: true  },
+  { key: 'address_line1',   label: 'Address Line 1',   required: true  },
+  { key: 'address_line2',   label: 'Address Line 2',   required: false },
+  { key: 'city',            label: 'City',             required: true  },
+  { key: 'state',           label: 'State',            required: true  },
+  { key: 'pincode',         label: 'Pincode',          required: true  },
+  { key: 'weight_grams',    label: 'Weight (g)',       required: true  },
+  { key: 'order_type',      label: 'Order Type',       required: true  },
+  { key: 'order_amount',    label: 'Order Amount (₹)', required: true  },
+  { key: 'description',     label: 'Description',      required: false },
+  { key: 'cod_amount',      label: 'COD Amount (₹)',   required: false },
+  { key: 'notes',           label: 'Notes',            required: false },
 ];
 
 const HEADERS = COLUMNS.map((c) => c.key);
@@ -190,12 +190,12 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
               {COLUMNS.map((col) => (
                 <span
                   key={col.key}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono ${
+                  className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-xs font-medium ${
                     col.required ? 'bg-gray-100 text-gray-700' : 'bg-gray-50 text-gray-400'
                   }`}
                 >
-                  {col.key}
-                  {col.required && <span className="text-red-400">*</span>}
+                  {col.label}
+                  {col.required && <span className="text-red-400 ml-0.5">*</span>}
                 </span>
               ))}
             </div>

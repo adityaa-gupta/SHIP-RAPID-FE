@@ -1,28 +1,43 @@
 interface LogoProps {
-  size?: 'sm' | 'md';
+  size?: "sm" | "md" | "lg";
 }
 
-export function Logo({ size = 'md' }: LogoProps) {
-  const isSmall = size === 'sm';
+export function Logo({ size = "md" }: LogoProps) {
+  const iconPx = size === "sm" ? 28 : size === "lg" ? 48 : 36;
+  // logo.png: globe takes top ~65%, "ShipRapid" text takes bottom ~35% — clip it
+  const clipH = Math.round(iconPx * 0.85);
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2 shrink-0">
       <div
-        className={`flex items-center justify-center rounded-xl bg-brand font-bold text-white ${
-          isSmall ? 'h-7 w-7 text-sm' : 'h-9 w-9 text-base'
-        }`}
+        style={{
+          width: iconPx,
+          height: clipH,
+          overflow: "hidden",
+          flexShrink: 0,
+        }}
       >
-        S
+        <img
+          src="/logo.png"
+          width={iconPx}
+          alt=""
+          style={{ display: "block" }}
+        />
       </div>
+
       <div className="flex flex-col leading-none">
         <span
-          className={`font-semibold text-gray-900 ${isSmall ? 'text-sm' : 'text-base'}`}
+          className={`font-bold text-gray-900 ${
+            size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-base"
+          }`}
         >
-          Shiplane
+          Ship<span className="text-brand">Rapid</span>
         </span>
-        <span className="text-[9px] font-medium uppercase tracking-widest text-gray-400">
-          Logistics OS
-        </span>
+        {size !== "sm" && (
+          <span className="text-[9px] font-medium uppercase tracking-widest text-gray-400">
+            Logistics OS
+          </span>
+        )}
       </div>
     </div>
   );

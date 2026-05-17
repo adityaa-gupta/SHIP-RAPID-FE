@@ -8,6 +8,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Upload, X, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { createOrder, listMyOrders } from '@/services/orderService';
+import { MultiSelectDropdown } from '@/components/ui/MultiSelectDropdown';
+import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
 import { createOrderSchema, type CreateOrderFormValues } from '@/types/order';
 import { OrderFormFields } from '@/components/orders/OrderFormFields';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
@@ -37,15 +39,25 @@ function formatDate(iso: string) {
 }
 
 export default function ClientOrdersPage() {
-  const [page, setPage]               = useState(1);
-  const [showForm, setShowForm]       = useState(false);
+  const [page, setPage]                   = useState(1);
+  const [showForm, setShowForm]           = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [paymentMode, setPaymentMode] = useState('');
-  const [minAmount, setMinAmount]     = useState('');
-  const [maxAmount, setMaxAmount]     = useState('');
-  const [fromDate, setFromDate]       = useState('');
-  const [toDate, setToDate]           = useState('');
-  const [sort, setSort]               = useState<'desc' | 'asc'>('desc');
+  const [paymentModes, setPaymentModes]   = useState<string[]>([]);
+  const [sources, setSources]             = useState<string[]>([]);
+  const [minAmount, setMinAmount]         = useState('');
+  const [maxAmount, setMaxAmount]         = useState('');
+  const [fromDate, setFromDate]           = useState('');
+  const [toDate, setToDate]               = useState('');
+  const [sort, setSort]                   = useState<'desc' | 'asc'>('desc');
+
+  const ORDER_TYPE_OPTIONS: MultiSelectOption[] = [
+    { value: 'cod',     label: 'COD' },
+    { value: 'prepaid', label: 'Prepaid' },
+  ];
+  const SOURCE_OPTIONS: MultiSelectOption[] = [
+    { value: 'admin',  label: 'By Admin' },
+    { value: 'client', label: 'Self' },
+  ];
 
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -54,11 +66,16 @@ export default function ClientOrdersPage() {
   const params = {
     page,
     limit: 10,
-    paymentMode: paymentMode || undefined,
-    minAmount:   minAmount   ? Number(minAmount)  : undefined,
-    maxAmount:   maxAmount   ? Number(maxAmount)  : undefined,
-    fromDate:    fromDate    || undefined,
-    toDate:      toDate      || undefined,
+    paymentMode: paymentModes.length > 0 && paymentModes.length < ORDER_TYPE_OPTIONS.length
+      ? paymentModes.join(',')
+      : undefined,
+    source: sources.length > 0 && sources.length < SOURCE_OPTIONS.length
+      ? sources.join(',')
+      : undefined,
+    minAmount: minAmount ? Number(minAmount) : undefined,
+    maxAmount: maxAmount ? Number(maxAmount) : undefined,
+    fromDate:  fromDate  || undefined,
+    toDate:    toDate    || undefined,
     sort,
   };
 
@@ -94,10 +111,11 @@ export default function ClientOrdersPage() {
     onError: (err) => toast.error(extractApiError(err)),
   });
 
-  const hasActiveFilters = paymentMode || minAmount || maxAmount || fromDate || toDate;
+  const hasActiveFilters = paymentModes.length > 0 || sources.length > 0 || minAmount || maxAmount || fromDate || toDate;
 
   function clearFilters() {
-    setPaymentMode(''); setMinAmount(''); setMaxAmount('');
+    setPaymentModes([]); setSources([]);
+    setMinAmount(''); setMaxAmount('');
     setFromDate(''); setToDate(''); setPage(1);
   }
 
@@ -160,23 +178,27 @@ export default function ClientOrdersPage() {
       )}
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-end gap-3 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100 overflow-x-auto">
-        {/* Payment mode */}
+      <div className="flex flex-wrap items-end gap-4 py-3 px-4 bg-gray-50 rounded-xl border border-gray-100 overflow-x-auto">
+        {/* Order Type */}
         <div>
           <p className="text-xs font-medium text-gray-500 mb-1.5">Order Type</p>
-          <div className="flex gap-1">
-            {[['', 'All'], ['cod', 'COD'], ['prepaid', 'Prepaid']].map(([val, label]) => (
-              <button
-                key={val}
-                onClick={() => handleFilterChange(setPaymentMode)(val)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  paymentMode === val ? 'bg-brand text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MultiSelectDropdown
+            options={ORDER_TYPE_OPTIONS}
+            selected={paymentModes}
+            onChange={(v) => { setPaymentModes(v); setPage(1); }}
+            placeholder="All"
+          />
+        </div>
+
+        {/* Source */}
+        <div>
+          <p className="text-xs font-medium text-gray-500 mb-1.5">Source</p>
+          <MultiSelectDropdown
+            options={SOURCE_OPTIONS}
+            selected={sources}
+            onChange={(v) => { setSources(v); setPage(1); }}
+            placeholder="All"
+          />
         </div>
 
         {/* Amount range */}
@@ -225,7 +247,7 @@ export default function ClientOrdersPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="flex items-center gap-1 h-8 px-3 text-xs text-gray-500 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1 h-8 px-3 text-xs text-gray-500 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 transition-colors self-end"
           >
             <X size={12} />
             Clear
