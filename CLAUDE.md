@@ -8,20 +8,20 @@ Next.js 16 (App Router) + TypeScript. Read the root `../CLAUDE.md` first for pro
 
 ## Stack & Key Libraries
 
-| Purpose | Library | Version |
-|---------|---------|---------|
-| Framework | Next.js (App Router) | 16.2.6 |
-| Language | TypeScript (strict) | ^5 |
-| Styling | Tailwind CSS | ^4 |
-| Forms | React Hook Form + Zod | ^7 + ^4 |
-| Validation resolver | @hookform/resolvers | ^5 |
-| HTTP client | axios | ^1 |
-| State (auth + global UI) | Zustand (with persist) | ^5 |
+| Purpose                      | Library                      | Version                                     |
+| ---------------------------- | ---------------------------- | ------------------------------------------- |
+| Framework                    | Next.js (App Router)         | 16.2.6                                      |
+| Language                     | TypeScript (strict)          | ^5                                          |
+| Styling                      | Tailwind CSS                 | ^4                                          |
+| Forms                        | React Hook Form + Zod        | ^7 + ^4                                     |
+| Validation resolver          | @hookform/resolvers          | ^5                                          |
+| HTTP client                  | axios                        | ^1                                          |
+| State (auth + global UI)     | Zustand (with persist)       | ^5                                          |
 | Server state / data fetching | TanStack Query (React Query) | _not yet installed — add when first needed_ |
-| Toasts | sonner | ^2 |
-| Icons | lucide-react | ^1 |
-| Dates | date-fns | _not yet installed — add when first needed_ |
-| UI components | shadcn/ui | _not yet installed — add when first needed_ |
+| Toasts                       | sonner                       | ^2                                          |
+| Icons                        | lucide-react                 | ^1                                          |
+| Dates                        | date-fns                     | _not yet installed — add when first needed_ |
+| UI components                | shadcn/ui                    | _not yet installed — add when first needed_ |
 
 ---
 
@@ -56,6 +56,7 @@ src/
 ```
 
 **Adding a new feature page:**
+
 1. Create the page under the correct route group `(auth)`, `(admin)`, or `(client)`.
 2. Add the route constant to `constants/routes.ts`.
 3. Add any new API endpoints to `constants/apiEndpoints.ts`.
@@ -82,6 +83,7 @@ src/
 ## Service Layer
 
 Every API resource gets a service file in `src/services/`. Service functions:
+
 - Accept typed arguments
 - Call `apiClient` using constants from `apiEndpoints.ts`
 - Return typed data (unwrap `.data.data` from the response envelope)
@@ -89,9 +91,9 @@ Every API resource gets a service file in `src/services/`. Service functions:
 
 ```ts
 // Example pattern
-import { apiClient } from '@/lib/api-client';
-import { API_ENDPOINTS } from '@/constants/apiEndpoints';
-import type { User } from '@/types/auth';
+import { apiClient } from "@/lib/api-client";
+import { API_ENDPOINTS } from "@/constants/apiEndpoints";
+import type { User } from "@/types/auth";
 
 export async function getMe(): Promise<User> {
   const res = await apiClient.get(API_ENDPOINTS.AUTH.ME);
@@ -106,6 +108,7 @@ export async function getMe(): Promise<User> {
 **Auth state:** Zustand store at `src/store/authStore.ts` with `persist` middleware (localStorage key: `auth-store`).
 
 Store shape (to be implemented):
+
 ```ts
 interface AuthState {
   user: User | null;
@@ -128,13 +131,13 @@ interface AuthState {
 Every form uses React Hook Form + Zod:
 
 ```tsx
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { loginSchema, type LoginFormValues } from '@/types/auth';
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema, type LoginFormValues } from "@/types/auth";
 
 const form = useForm<LoginFormValues>({
   resolver: zodResolver(loginSchema),
-  defaultValues: { email: '', password: '' },
+  defaultValues: { email: "", password: "" },
 });
 ```
 
@@ -145,6 +148,7 @@ Zod schemas live in `src/types/`. The schema in `types/auth.ts` must match the b
 ## Routing & Route Guards
 
 Route groups:
+
 - `(auth)` — public, redirect to dashboard if already logged in
 - `(admin)` — requires `role === 'admin'`
 - `(client)` — requires `role === 'end_client'` AND `status === 'approved'`
@@ -192,24 +196,24 @@ Every page then has: `<PageHeader>` (title + subtitle + action buttons), followe
 
 ## Shared Components to Build Once
 
-| Component | Used in |
-|-----------|---------|
-| `<StatusBadge status />` | Every table, tracking, dashboard |
-| `<PartnerAvatar slug />` | Orders, tracking, partners, routing |
-| `<KpiCard label value delta />` | Admin dashboard, End-Client dashboard |
-| `<FilterTabs options />` | Orders, End-Clients, Audit Log |
-| `<DataTable />` with skeleton/empty/error states | Every list page |
-| `<PageHeader title subtitle actions />` | Every page |
+| Component                                        | Used in                               |
+| ------------------------------------------------ | ------------------------------------- |
+| `<StatusBadge status />`                         | Every table, tracking, dashboard      |
+| `<PartnerAvatar slug />`                         | Orders, tracking, partners, routing   |
+| `<KpiCard label value delta />`                  | Admin dashboard, End-Client dashboard |
+| `<FilterTabs options />`                         | Orders, End-Clients, Audit Log        |
+| `<DataTable />` with skeleton/empty/error states | Every list page                       |
+| `<PageHeader title subtitle actions />`          | Every page                            |
 
 ---
 
 ## Resolved BRD Open Items (from design.pdf)
 
-| Question | Answer |
-|----------|--------|
-| KYC document list | GST certificate, PAN card, Aadhaar (front & back), Cancelled cheque, Address proof |
-| KYC fields | Business name, address, contact person, contact phone, GSTIN, PAN, Aadhaar last 4, Bank account |
-| Bulk upload row cap | 1,000 rows max, 10 MB, CSV or XLSX |
+| Question            | Answer                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| KYC document list   | GST certificate, PAN card, Aadhaar (front & back), Cancelled cheque, Address proof                                                                            |
+| KYC fields          | Business name, address, contact person, contact phone, GSTIN, PAN, Aadhaar last 4, Bank account                                                               |
+| Bulk upload row cap | 1,000 rows max, 10 MB, CSV or XLSX                                                                                                                            |
 | Rate card structure | Weight slabs × 4 zones (A Local / B Regional / C National / D Special) + COD charge (2.5% or ₹35 flat), RTO (75% of forward), Fuel surcharge (12%), GST (18%) |
 
 ---
@@ -240,38 +244,42 @@ Every page then has: `<PageHeader>` (title + subtitle + action buttons), followe
 ## What's Built
 
 ### Infrastructure
-| File | Purpose |
-|------|---------|
-| `src/lib/api-client.ts` | Axios instance: Bearer token injection + 401 auto-refresh |
-| `src/types/auth.ts` | User, ApiEnvelope, LoginPayload, RegisterPayload, MePayload + Zod schemas |
-| `src/constants/apiEndpoints.ts` | AUTH: LOGIN, REGISTER, LOGOUT, REFRESH, ME |
-| `src/constants/routes.ts` | All FE route path constants |
-| `src/utils/apiError.ts` | `extractApiError(error)` — unwraps Axios error message for toasts |
-| `src/store/authStore.ts` | Zustand auth store with persist — `setAuth`, `clearAuth` |
-| `src/services/authService.ts` | login, register, logout, getMe — return unwrapped typed payloads |
-| `src/app/layout.tsx` | Root layout: Geist font, Toaster (sonner), metadata |
-| `src/app/page.tsx` | Root redirect: → /admin or /client or /login based on role |
+
+| File                            | Purpose                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `src/lib/api-client.ts`         | Axios instance: Bearer token injection + 401 auto-refresh                 |
+| `src/types/auth.ts`             | User, ApiEnvelope, LoginPayload, RegisterPayload, MePayload + Zod schemas |
+| `src/constants/apiEndpoints.ts` | AUTH: LOGIN, REGISTER, LOGOUT, REFRESH, ME                                |
+| `src/constants/routes.ts`       | All FE route path constants                                               |
+| `src/utils/apiError.ts`         | `extractApiError(error)` — unwraps Axios error message for toasts         |
+| `src/store/authStore.ts`        | Zustand auth store with persist — `setAuth`, `clearAuth`                  |
+| `src/services/authService.ts`   | login, register, logout, getMe — return unwrapped typed payloads          |
+| `src/app/layout.tsx`            | Root layout: Geist font, Toaster (sonner), metadata                       |
+| `src/app/page.tsx`              | Root redirect: → /admin or /client or /login based on role                |
 
 ### UI Components
-| File | Purpose |
-|------|---------|
-| `src/components/shared/Logo.tsx` | Shiplane logo with "Logistics OS" tagline, `size` prop |
-| `src/components/ui/Button.tsx` | `variant: primary\|outline\|ghost`, `loading` prop with spinner |
-| `src/components/ui/Input.tsx` | Labeled input with `error` message and `endIcon` slot |
-| `src/components/auth/AuthCard.tsx` | Centered auth form wrapper with Logo, title, subtitle |
+
+| File                               | Purpose                                                         |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `src/components/shared/Logo.tsx`   | Shiplane logo with "" tagline, `size` prop                      |
+| `src/components/ui/Button.tsx`     | `variant: primary\|outline\|ghost`, `loading` prop with spinner |
+| `src/components/ui/Input.tsx`      | Labeled input with `error` message and `endIcon` slot           |
+| `src/components/auth/AuthCard.tsx` | Centered auth form wrapper with Logo, title, subtitle           |
 
 ### Auth Pages & Layouts
-| File | Purpose |
-|------|---------|
-| `src/app/(auth)/layout.tsx` | Redirects logged-in users away; gray-50 centered background |
-| `src/app/(auth)/login/page.tsx` | Login form: email + password (show/hide) + forgot link |
-| `src/app/(auth)/register/page.tsx` | Register form: email + password with requirements hint |
-| `src/app/(admin)/layout.tsx` | Admin route guard + sidebar shell + topbar; logout handler |
-| `src/app/(admin)/admin/page.tsx` | Admin dashboard placeholder |
-| `src/app/(client)/layout.tsx` | Client route guard + topbar + KYC status redirect; logout |
-| `src/app/(client)/client/page.tsx` | Client dashboard placeholder |
+
+| File                               | Purpose                                                     |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `src/app/(auth)/layout.tsx`        | Redirects logged-in users away; gray-50 centered background |
+| `src/app/(auth)/login/page.tsx`    | Login form: email + password (show/hide) + forgot link      |
+| `src/app/(auth)/register/page.tsx` | Register form: email + password with requirements hint      |
+| `src/app/(admin)/layout.tsx`       | Admin route guard + sidebar shell + topbar; logout handler  |
+| `src/app/(admin)/admin/page.tsx`   | Admin dashboard placeholder                                 |
+| `src/app/(client)/layout.tsx`      | Client route guard + topbar + KYC status redirect; logout   |
+| `src/app/(client)/client/page.tsx` | Client dashboard placeholder                                |
 
 ### Route structure
+
 ```
 /              → root redirect (role-based)
 /login         → (auth) group
@@ -286,6 +294,7 @@ Every page then has: `<PageHeader>` (title + subtitle + action buttons), followe
 ## Keeping This File Current
 
 When you add a new module or establish a new pattern, update:
+
 - The "What's Built" table above
 - The folder structure diagram if new directories are added
 - Root `../CLAUDE.md` build status checklist

@@ -1,28 +1,44 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
-import { Eye, EyeOff } from 'lucide-react';
-import { registerSchema, type RegisterFormValues } from '@/types/auth';
-import { authService } from '@/services/authService';
-import { ROUTES } from '@/constants/routes';
-import { extractApiError } from '@/utils/apiError';
-import { Logo } from '@/components/shared/Logo';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
+import { registerSchema, type RegisterFormValues } from "@/types/auth";
+import { authService } from "@/services/authService";
+import { ROUTES } from "@/constants/routes";
+import { extractApiError } from "@/utils/apiError";
+import { Logo } from "@/components/shared/Logo";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 
 const STEPS = [
-  { n: '1', label: 'Create your account', sub: 'Register with your business email' },
-  { n: '2', label: 'Complete KYC', sub: 'Submit documents — reviewed within 24 hrs' },
-  { n: '3', label: 'Start shipping', sub: 'Place orders across multiple courier partners' },
+  {
+    n: "1",
+    label: "Create your account",
+    sub: "Register with your business email",
+  },
+  {
+    n: "2",
+    label: "Complete KYC",
+    sub: "Submit documents — reviewed within 24 hrs",
+  },
+  {
+    n: "3",
+    label: "Start shipping",
+    sub: "Place orders across multiple courier partners",
+  },
 ];
 
-function getStrength(pw: string): { level: 0 | 1 | 2 | 3; label: string; color: string } {
-  if (!pw) return { level: 0, label: '', color: '' };
+function getStrength(pw: string): {
+  level: 0 | 1 | 2 | 3;
+  label: string;
+  color: string;
+} {
+  if (!pw) return { level: 0, label: "", color: "" };
   const checks = [
     pw.length >= 8,
     /[A-Z]/.test(pw) && /[a-z]/.test(pw),
@@ -30,9 +46,9 @@ function getStrength(pw: string): { level: 0 | 1 | 2 | 3; label: string; color: 
     /[^A-Za-z0-9]/.test(pw),
   ];
   const score = checks.filter(Boolean).length;
-  if (score <= 1) return { level: 1, label: 'Weak', color: '#EF4444' };
-  if (score <= 2) return { level: 2, label: 'Fair', color: '#F59E0B' };
-  return { level: 3, label: 'Strong', color: '#10B981' };
+  if (score <= 1) return { level: 1, label: "Weak", color: "#EF4444" };
+  if (score <= 2) return { level: 2, label: "Fair", color: "#F59E0B" };
+  return { level: 3, label: "Strong", color: "#10B981" };
 }
 
 export default function RegisterPage() {
@@ -54,13 +70,13 @@ export default function RegisterPage() {
     resolver: zodResolver(registerSchema),
   });
 
-  const passwordValue = watch('password') ?? '';
+  const passwordValue = watch("password") ?? "";
   const strength = getStrength(passwordValue);
 
   const onSubmit = async (data: RegisterFormValues) => {
     try {
       await authService.register(data);
-      toast.success('Account created! Please sign in.');
+      toast.success("Account created! Please sign in.");
       router.push(ROUTES.LOGIN);
     } catch (error) {
       toast.error(extractApiError(error));
@@ -69,7 +85,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex">
-
       {/* ── Left brand panel (desktop) ── */}
       <div className="hidden lg:flex flex-col justify-between w-[45%] bg-brand px-14 py-12 relative overflow-hidden">
         {/* Decorative circles */}
@@ -81,8 +96,8 @@ export default function RegisterPage() {
         <div
           style={{
             opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(10px)',
-            transition: 'opacity 0.5s ease 0.05s, transform 0.5s ease 0.05s',
+            transform: visible ? "translateY(0)" : "translateY(10px)",
+            transition: "opacity 0.5s ease 0.05s, transform 0.5s ease 0.05s",
           }}
         >
           <Logo size="lg" variant="light" />
@@ -93,12 +108,14 @@ export default function RegisterPage() {
           <div
             style={{
               opacity: visible ? 1 : 0,
-              transform: visible ? 'translateY(0)' : 'translateY(16px)',
-              transition: 'opacity 0.5s ease 0.15s, transform 0.5s ease 0.15s',
+              transform: visible ? "translateY(0)" : "translateY(16px)",
+              transition: "opacity 0.5s ease 0.15s, transform 0.5s ease 0.15s",
             }}
           >
             <h2 className="text-4xl font-bold text-white leading-tight mb-4">
-              Get started<br />in 3 simple steps
+              Get started
+              <br />
+              in 3 simple steps
             </h2>
             <p className="text-white/60 text-base leading-relaxed mb-10">
               Join businesses already managing their shipments on ShipRapid.
@@ -112,7 +129,7 @@ export default function RegisterPage() {
                 className="flex items-start gap-4"
                 style={{
                   opacity: visible ? 1 : 0,
-                  transform: visible ? 'translateX(0)' : 'translateX(-10px)',
+                  transform: visible ? "translateX(0)" : "translateX(-10px)",
                   transition: `opacity 0.4s ease ${0.25 + i * 0.09}s, transform 0.4s ease ${0.25 + i * 0.09}s`,
                 }}
               >
@@ -120,8 +137,12 @@ export default function RegisterPage() {
                   <span className="text-gold text-sm font-bold">{n}</span>
                 </div>
                 <div>
-                  <p className="text-white/90 text-sm font-semibold leading-tight">{label}</p>
-                  <p className="text-white/50 text-xs mt-0.5 leading-relaxed">{sub}</p>
+                  <p className="text-white/90 text-sm font-semibold leading-tight">
+                    {label}
+                  </p>
+                  <p className="text-white/50 text-xs mt-0.5 leading-relaxed">
+                    {sub}
+                  </p>
                 </div>
               </li>
             ))}
@@ -132,10 +153,10 @@ export default function RegisterPage() {
           className="text-white/30 text-xs relative z-10"
           style={{
             opacity: visible ? 1 : 0,
-            transition: 'opacity 0.5s ease 0.5s',
+            transition: "opacity 0.5s ease 0.5s",
           }}
         >
-          © 2026 ShipRapid · Logistics OS
+          © 2026 ShipRapid ·
         </p>
       </div>
 
@@ -146,7 +167,7 @@ export default function RegisterPage() {
           className="mb-10 lg:hidden"
           style={{
             opacity: visible ? 1 : 0,
-            transition: 'opacity 0.4s ease 0.1s',
+            transition: "opacity 0.4s ease 0.1s",
           }}
         >
           <Logo size="lg" />
@@ -156,27 +177,35 @@ export default function RegisterPage() {
           className="w-full max-w-sm"
           style={{
             opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(14px)',
-            transition: 'opacity 0.45s ease 0.2s, transform 0.45s ease 0.2s',
+            transform: visible ? "translateY(0)" : "translateY(14px)",
+            transition: "opacity 0.45s ease 0.2s, transform 0.45s ease 0.2s",
           }}
         >
-          <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">Create your account</h1>
-          <p className="text-gray-400 mb-9">Start shipping with ShipRapid today</p>
+          <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">
+            Create your account
+          </h1>
+          <p className="text-gray-400 mb-9">
+            Start shipping with ShipRapid today
+          </p>
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="flex flex-col gap-5"
+          >
             <Input
               label="Email"
               type="email"
               placeholder="you@company.com"
               autoComplete="email"
               error={errors.email?.message}
-              {...register('email')}
+              {...register("email")}
             />
 
             <div className="flex flex-col gap-2">
               <Input
                 label="Password"
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 autoComplete="new-password"
                 error={errors.password?.message}
@@ -184,13 +213,15 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     className="hover:text-gray-600 transition-colors"
                   >
                     {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
                   </button>
                 }
-                {...register('password')}
+                {...register("password")}
               />
 
               {/* Password strength meter */}
@@ -201,11 +232,17 @@ export default function RegisterPage() {
                       <div
                         key={seg}
                         className="h-1 flex-1 rounded-full transition-all duration-300"
-                        style={{ background: strength.level >= seg ? strength.color : '#E5E7EB' }}
+                        style={{
+                          background:
+                            strength.level >= seg ? strength.color : "#E5E7EB",
+                        }}
                       />
                     ))}
                   </div>
-                  <p className="text-xs font-medium" style={{ color: strength.color }}>
+                  <p
+                    className="text-xs font-medium"
+                    style={{ color: strength.color }}
+                  >
                     {strength.label} password
                   </p>
                 </div>
@@ -213,25 +250,32 @@ export default function RegisterPage() {
 
               {!errors.password && (
                 <p className="text-xs text-gray-400 leading-relaxed">
-                  Min. 8 chars · uppercase · lowercase · number · special character
+                  Min. 8 chars · uppercase · lowercase · number · special
+                  character
                 </p>
               )}
             </div>
 
-            <Button type="submit" loading={isSubmitting} className="w-full mt-1">
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              className="w-full mt-1"
+            >
               Create account
             </Button>
 
             <p className="text-center text-sm text-gray-500">
-              Already have an account?{' '}
-              <Link href={ROUTES.LOGIN} className="font-medium text-brand hover:underline">
+              Already have an account?{" "}
+              <Link
+                href={ROUTES.LOGIN}
+                className="font-medium text-brand hover:underline"
+              >
                 Sign in
               </Link>
             </p>
           </form>
         </div>
       </div>
-
     </div>
   );
 }

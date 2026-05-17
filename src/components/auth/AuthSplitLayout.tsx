@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { Logo } from '@/components/shared/Logo';
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/shared/Logo";
 
 interface AuthSplitLayoutProps {
   /** Large heading on the left brand panel */
@@ -14,7 +14,12 @@ interface AuthSplitLayoutProps {
   children: React.ReactNode;
 }
 
-export function AuthSplitLayout({ heading, subText, leftExtra, children }: AuthSplitLayoutProps) {
+export function AuthSplitLayout({
+  heading,
+  subText,
+  leftExtra,
+  children,
+}: AuthSplitLayoutProps) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -24,13 +29,12 @@ export function AuthSplitLayout({ heading, subText, leftExtra, children }: AuthS
 
   const fade = (delay: number): React.CSSProperties => ({
     opacity: visible ? 1 : 0,
-    transform: visible ? 'translateY(0)' : 'translateY(14px)',
+    transform: visible ? "translateY(0)" : "translateY(14px)",
     transition: `opacity 0.45s ease ${delay}s, transform 0.45s ease ${delay}s`,
   });
 
   return (
     <div className="min-h-screen flex">
-
       {/* ── Left brand panel (desktop) ── */}
       <div className="hidden lg:flex flex-col justify-between w-[45%] bg-brand px-14 py-12 relative overflow-hidden">
         {/* Decorative circles */}
@@ -46,26 +50,35 @@ export function AuthSplitLayout({ heading, subText, leftExtra, children }: AuthS
         {/* Hero */}
         <div className="relative z-10 space-y-4">
           <div style={fade(0.15)}>
-            <h2 className="text-4xl font-bold text-white leading-tight mb-4">{heading}</h2>
+            <h2 className="text-4xl font-bold text-white leading-tight mb-4">
+              {heading}
+            </h2>
             <p className="text-white/60 text-base leading-relaxed">{subText}</p>
           </div>
-          {leftExtra && (
-            <div style={fade(0.28)}>
-              {leftExtra}
-            </div>
-          )}
+          {leftExtra && <div style={fade(0.28)}>{leftExtra}</div>}
         </div>
 
-        <p style={{ opacity: visible ? 1 : 0, transition: 'opacity 0.5s ease 0.5s' }}
-          className="text-white/30 text-xs relative z-10">
-          © 2026 ShipRapid · Logistics OS
+        <p
+          style={{
+            opacity: visible ? 1 : 0,
+            transition: "opacity 0.5s ease 0.5s",
+          }}
+          className="text-white/30 text-xs relative z-10"
+        >
+          © 2026 ShipRapid ·
         </p>
       </div>
 
       {/* ── Right form panel ── */}
       <div className="flex-1 bg-white flex flex-col items-center justify-center px-6 sm:px-12 py-12">
         {/* Mobile logo */}
-        <div className="mb-10 lg:hidden" style={{ opacity: visible ? 1 : 0, transition: 'opacity 0.4s ease 0.1s' }}>
+        <div
+          className="mb-10 lg:hidden"
+          style={{
+            opacity: visible ? 1 : 0,
+            transition: "opacity 0.4s ease 0.1s",
+          }}
+        >
           <Logo size="lg" />
         </div>
 
@@ -73,7 +86,6 @@ export function AuthSplitLayout({ heading, subText, leftExtra, children }: AuthS
           {children}
         </div>
       </div>
-
     </div>
   );
 }
