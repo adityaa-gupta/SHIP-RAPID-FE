@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, ExternalLink, Download, X, FileText } from 'lucide-react';
 import { kycService } from '@/services/kycService';
-import { getClient } from '@/services/clientService';
+import { getClient, updateDeliveryType } from '@/services/clientService';
 import { extractApiError } from '@/utils/apiError';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/Button';
@@ -117,6 +117,16 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     retry: false,
   });
 
+  const { mutate: changeDeliveryType, isPending: changingDelivery } = useMutation({
+    mutationFn: (deliveryType: 'manual' | 'auto') => updateDeliveryType(id, deliveryType),
+    onSuccess: () => {
+      toast.success('Delivery type updated.');
+      queryClient.invalidateQueries({ queryKey: ['admin-client', id] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+    onError: (err) => toast.error(extractApiError(err)),
+  });
+
   const { mutate: review, isPending } = useMutation({
     mutationFn: ({ status, reviewNote }: { status: KycStatus; reviewNote?: string }) =>
       kycService.reviewKyc(kyc!._id, { status, reviewNote }),
@@ -198,9 +208,30 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Profile</p>
         <InfoRow label="Name" value={client.name} />
         <InfoRow label="Email" value={client.email} />
-        <InfoRow label="Delivery Type" value={client.deliveryType.charAt(0).toUpperCase() + client.deliveryType.slice(1)} />
         <InfoRow label="Joined" value={formatDate(client.createdAt)} />
         <InfoRow label="Status" value={client.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} />
+
+        {/* Delivery type toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-sm py-2 border-t border-gray-50 mt-1">
+          <span className="text-gray-500 sm:w-44 sm:shrink-0">Delivery Type</span>
+          <div className="flex items-center gap-2 mt-1.5 sm:mt-0">
+            {(['manual', 'auto'] as const).map((type) => (
+              <button
+                key={type}
+                disabled={changingDelivery}
+                onClick={() => { if (client.deliveryType !== type) changeDeliveryType(type); }}
+                className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-60 ${
+                  client.deliveryType === type
+                    ? 'bg-brand text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {type.charAt(0).toUpperCase() + type.slice(1)}
+              </button>
+            ))}
+            {changingDelivery && <span className="text-xs text-gray-400">Saving…</span>}
+          </div>
+        </div>
       </div>
 
       {/* KYC section */}

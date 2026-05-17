@@ -15,6 +15,7 @@ export const API_ENDPOINTS = {
     LIST: "/api/v1/admin/clients",
     EXPORT: "/api/v1/admin/clients/export",
     DETAIL: (id: string) => `/api/v1/admin/clients/${id}`,
+    UPDATE_DELIVERY_TYPE: (id: string) => `/api/v1/admin/clients/${id}/delivery-type`,
     RESEND_INVITE: (id: string) => `/api/v1/admin/clients/${id}/resend-invite`,
   },
   ADMIN_AUDIT_LOGS: {
