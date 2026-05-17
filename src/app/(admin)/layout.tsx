@@ -9,9 +9,6 @@ import {
   Users,
   Truck,
   CreditCard,
-  BarChart2,
-  ClipboardList,
-  Mail,
   LogOut,
   Menu,
   X,
@@ -28,21 +25,12 @@ const NAV_ITEMS = [
   { label: 'Rate Cards', href: ROUTES.ADMIN_RATE_CARDS, icon: CreditCard },
 ];
 
-const SECONDARY_NAV_ITEMS = [
-  { label: 'Reports', href: ROUTES.ADMIN_REPORTS, icon: BarChart2 },
-  { label: 'Audit Log', href: ROUTES.ADMIN_AUDIT_LOG, icon: ClipboardList },
-  { label: 'Email Templates', href: ROUTES.ADMIN_EMAIL_TEMPLATES, icon: Mail },
-];
-
 const PAGE_LABELS: Record<string, string> = {
   [ROUTES.ADMIN_DASHBOARD]: 'Dashboard',
   [ROUTES.ADMIN_ORDERS]: 'Orders',
   [ROUTES.ADMIN_END_CLIENTS]: 'End-Clients',
   [ROUTES.ADMIN_DELIVERY_PARTNERS]: 'Delivery Partners',
   [ROUTES.ADMIN_RATE_CARDS]: 'Rate Cards',
-  [ROUTES.ADMIN_REPORTS]: 'Reports',
-  [ROUTES.ADMIN_AUDIT_LOG]: 'Audit Log',
-  [ROUTES.ADMIN_EMAIL_TEMPLATES]: 'Email Templates',
 };
 
 function NavLink({
@@ -127,7 +115,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
       </div>
 
-      <nav className="flex-1 p-3 overflow-y-auto flex flex-col gap-4">
+      <nav className="flex-1 p-3 overflow-y-auto">
         <ul className="space-y-0.5">
           {NAV_ITEMS.map((item) => (
             <li key={item.href}>
@@ -135,18 +123,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </li>
           ))}
         </ul>
-        <div>
-          <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-            Reports & Logs
-          </p>
-          <ul className="space-y-0.5">
-            {SECONDARY_NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <NavLink {...item} pathname={pathname} onClick={closeSidebar} />
-              </li>
-            ))}
-          </ul>
-        </div>
       </nav>
 
       <div className="border-t border-gray-100 p-4">
