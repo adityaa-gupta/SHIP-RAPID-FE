@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tansta
 import {
   Search, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   UserPlus, ShoppingBag, Download,
-  MoreHorizontal, Mail, Activity, Users, Eye,
+  MoreHorizontal, Mail, Activity, Users, Eye, ClipboardCheck,
 } from "lucide-react";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import type { MultiSelectOption } from "@/components/ui/MultiSelectDropdown";
@@ -98,6 +98,15 @@ function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivit
             <Eye size={14} />
             View Details
           </button>
+          {status === "pending" && (
+            <button
+              onClick={() => { onViewDetails(); setOpen(false); }}
+              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 font-medium"
+            >
+              <ClipboardCheck size={14} />
+              Review KYC
+            </button>
+          )}
           <button
             onClick={() => { onPlaceOrder(); setOpen(false); }}
             className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"

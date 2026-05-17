@@ -4,9 +4,10 @@ import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowLeft, ExternalLink, Download, X, FileText } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Download, X, FileText, CheckCircle2, XCircle, Clock, Send, History } from 'lucide-react';
 import { kycService } from '@/services/kycService';
 import { getClient, updateDeliveryType } from '@/services/clientService';
+import { listClientAuditLogs } from '@/services/auditLogService';
 import { extractApiError } from '@/utils/apiError';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/Button';
@@ -100,6 +101,14 @@ const STATUS_COLORS: Record<string, string> = {
   inactive: 'bg-gray-100 text-gray-500',
 };
 
+const KYC_ACTIVITY_CONFIG: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
+  KYC_SUBMITTED: { icon: Send,          color: 'text-blue-600',  bg: 'bg-blue-100',   label: 'KYC Submitted' },
+  KYC_APPROVED:  { icon: CheckCircle2,  color: 'text-green-600', bg: 'bg-green-100',  label: 'KYC Approved' },
+  KYC_REJECTED:  { icon: XCircle,       color: 'text-red-600',   bg: 'bg-red-100',    label: 'KYC Rejected' },
+  KYC_ON_HOLD:   { icon: Clock,         color: 'text-amber-600', bg: 'bg-amber-100',  label: 'KYC Put On Hold' },
+  KYC_REVIEWED:  { icon: History,       color: 'text-gray-500',  bg: 'bg-gray-100',   label: 'KYC Reviewed' },
+};
+
 export default function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
@@ -116,6 +125,15 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     queryFn: () => kycService.getKycByClientId(id),
     retry: false,
   });
+
+  const { data: activityData } = useQuery({
+    queryKey: ['kyc-activity', id],
+    queryFn: () => listClientAuditLogs(id, { limit: 50 }),
+    enabled: !!kyc,
+  });
+  const kycActivity = (activityData?.data ?? []).filter((l) =>
+    ['KYC_SUBMITTED', 'KYC_APPROVED', 'KYC_REJECTED', 'KYC_ON_HOLD', 'KYC_REVIEWED'].includes(l.action),
+  );
 
   const { mutate: changeDeliveryType, isPending: changingDelivery } = useMutation({
     mutationFn: (deliveryType: 'manual' | 'auto') => updateDeliveryType(id, deliveryType),
@@ -356,6 +374,52 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
                 >
                   Reject
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* KYC Activity Timeline */}
+          {kycActivity.length > 0 && (
+            <div className="bg-white rounded-xl border border-gray-100 p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <History size={14} className="text-gray-400" />
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">KYC Activity</p>
+              </div>
+              <div className="relative">
+                <div className="absolute left-[7px] top-2 bottom-2 w-px bg-gray-100" />
+                <div className="space-y-4">
+                  {kycActivity.map((log) => {
+                    const cfg = KYC_ACTIVITY_CONFIG[log.action] ?? {
+                      icon: History,
+                      color: 'text-gray-400',
+                      bg: 'bg-gray-100',
+                      label: log.action.replace(/_/g, ' '),
+                    };
+                    const Icon = cfg.icon;
+                    return (
+                      <div key={log.id} className="flex gap-3 pl-1">
+                        <div className={`h-4 w-4 mt-0.5 rounded-full ${cfg.bg} flex items-center justify-center shrink-0`}>
+                          <Icon size={10} className={cfg.color} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-900">{cfg.label}</p>
+                          {!!log.details?.reviewNote && (
+                            <p className="mt-0.5 text-xs text-gray-500 italic">&ldquo;{String(log.details.reviewNote)}&rdquo;</p>
+                          )}
+                          <div className="mt-1 flex items-center gap-2 text-xs text-gray-400">
+                            <span>{formatDate(log.createdAt)}</span>
+                            {log.performedBy && (
+                              <>
+                                <span>·</span>
+                                <span>{log.performedBy.name ?? log.performedBy.email}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

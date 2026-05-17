@@ -11,12 +11,17 @@ interface Props {
 }
 
 const ACTION_LABELS: Record<string, string> = {
-  CLIENT_INVITED: 'Client invited',
-  CLIENT_INVITE_RESENT: 'Invite resent',
-  CLIENT_ONBOARDED: 'Client onboarded (set password)',
-  KYC_SUBMITTED: 'KYC submitted',
-  KYC_REVIEWED: 'KYC reviewed',
-  ORDER_PLACED_FOR_CLIENT: 'Order placed by admin',
+  CLIENT_INVITED:                   'Client invited',
+  CLIENT_INVITE_RESENT:             'Invite resent',
+  CLIENT_ONBOARDED:                 'Client onboarded (set password)',
+  KYC_SUBMITTED:                    'KYC submitted',
+  KYC_APPROVED:                     'KYC approved',
+  KYC_REJECTED:                     'KYC rejected',
+  KYC_ON_HOLD:                      'KYC put on hold',
+  KYC_REVIEWED:                     'KYC reviewed',
+  END_CLIENT_STATUS_CHANGED:        'Account status changed',
+  END_CLIENT_DELIVERY_TYPE_CHANGED: 'Delivery type changed',
+  ORDER_PLACED_FOR_CLIENT:          'Order placed by admin',
 };
 
 function formatDate(iso: string) {
@@ -30,9 +35,12 @@ function formatDate(iso: string) {
 }
 
 function actionColor(action: string) {
+  if (action === 'KYC_APPROVED')  return 'bg-green-100 text-green-700';
+  if (action === 'KYC_REJECTED')  return 'bg-red-100 text-red-700';
+  if (action === 'KYC_ON_HOLD')   return 'bg-amber-100 text-amber-700';
+  if (action.includes('KYC'))     return 'bg-purple-100 text-purple-700';
   if (action.includes('INVITED') || action.includes('ONBOARDED')) return 'bg-blue-100 text-blue-700';
-  if (action.includes('KYC')) return 'bg-purple-100 text-purple-700';
-  if (action.includes('ORDER')) return 'bg-green-100 text-green-700';
+  if (action.includes('ORDER'))   return 'bg-green-100 text-green-700';
   return 'bg-gray-100 text-gray-600';
 }
 
@@ -95,12 +103,14 @@ export function ClientActivityModal({ clientId, clientName, onClose }: Props) {
                           {ACTION_LABELS[log.action] ?? log.action.replace(/_/g, ' ')}
                         </span>
                       </div>
-                      {log.details && Object.keys(log.details).length > 0 && (
+                      {!!log.details?.reviewNote && (
+                        <p className="mt-0.5 text-xs text-gray-500 italic truncate">
+                          &ldquo;{String(log.details.reviewNote)}&rdquo;
+                        </p>
+                      )}
+                      {!!log.details?.businessName && !log.details?.reviewNote && (
                         <p className="mt-0.5 text-xs text-gray-500 truncate">
-                          {Object.entries(log.details)
-                            .filter(([k]) => !['_id'].includes(k))
-                            .map(([k, v]) => `${k}: ${v}`)
-                            .join(' · ')}
+                          {String(log.details.businessName)}
                         </p>
                       )}
                       <div className="mt-1 flex items-center gap-2 text-xs text-gray-400">
