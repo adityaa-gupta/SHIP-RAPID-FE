@@ -52,7 +52,7 @@ export function ClientGrowthChart({ filters }: { filters: ReportFiltersState }) 
             type="monotone"
             dataKey="newClients"
             name="New Clients"
-            stroke="#E8920A"
+            stroke="#1A472A"
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}

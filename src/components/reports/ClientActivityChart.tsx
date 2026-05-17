@@ -49,7 +49,7 @@ export function ClientActivityChart({ filters }: { filters: ReportFiltersState }
           />
           <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={24}>
             {chartData.map((_, i) => (
-              <Cell key={i} fill={i === 0 ? '#E8920A' : '#fed7aa'} />
+              <Cell key={i} fill={i === 0 ? '#1A472A' : '#C9A843'} />
             ))}
           </Bar>
         </BarChart>

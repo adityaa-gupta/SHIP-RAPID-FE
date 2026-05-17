@@ -33,7 +33,7 @@ export function Logo({ size = "md", variant = "dark" }: LogoProps) {
             size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-base"
           }`}
         >
-          Ship<span className={isLight ? "text-white/75" : "text-brand"}>Rapid</span>
+          Ship<span className={isLight ? "text-gold" : "text-brand"}>Rapid</span>
         </span>
         {size !== "sm" && (
           <span className={`text-[9px] font-medium uppercase tracking-widest ${isLight ? "text-white/50" : "text-gray-400"}`}>

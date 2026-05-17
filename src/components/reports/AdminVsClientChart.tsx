@@ -51,7 +51,7 @@ export function AdminVsClientChart({ filters }: { filters: ReportFiltersState })
           />
           <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
-          <Bar dataKey="byClient" name="Client"  stackId="a" fill="#E8920A" />
+          <Bar dataKey="byClient" name="Client"  stackId="a" fill="#1A472A" />
           <Bar dataKey="byAdmin"  name="Admin"   stackId="a" fill="#7c3aed" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>

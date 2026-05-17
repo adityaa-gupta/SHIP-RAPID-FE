@@ -59,7 +59,9 @@ function NavLink({
       onClick={onClick}
       title={collapsed ? label : undefined}
       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-        active ? 'bg-brand-light text-brand' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+        active
+          ? 'bg-white/10 text-gold'
+          : 'text-white/70 hover:bg-white/10 hover:text-white'
       }`}
     >
       <Icon size={16} className="shrink-0" />
@@ -128,14 +130,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* ── Mobile sidebar (overlay, always full-width) ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-brand flex flex-col
           transition-transform duration-300 ease-in-out lg:hidden
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* header */}
-        <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-          <Logo />
-          <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <Logo variant="light" />
+          <button onClick={() => setSidebarOpen(false)} className="text-white/50 hover:text-white transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -150,16 +152,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </ul>
         </nav>
         {/* footer */}
-        <div className="border-t border-gray-100 p-4">
+        <div className="border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
+            <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-gold text-sm font-semibold uppercase shrink-0">
               {user.email[0]}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
-              <p className="text-xs text-gray-400">Admin</p>
+              <p className="text-sm font-medium text-white truncate">{user.email}</p>
+              <p className="text-xs text-white/50">Admin</p>
             </div>
-            <button onClick={handleLogout} className="text-gray-400 hover:text-gray-600 transition-colors" aria-label="Sign out">
+            <button onClick={handleLogout} className="text-white/50 hover:text-white transition-colors" aria-label="Sign out">
               <LogOut size={15} />
             </button>
           </div>
@@ -168,20 +170,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* ── Desktop sidebar (collapsible, CSS-animated) ── */}
       <aside
-        className={`hidden lg:flex flex-col bg-white border-r border-gray-100 shrink-0 overflow-hidden
+        className={`hidden lg:flex flex-col bg-brand shrink-0 overflow-hidden
           transition-[width] duration-300 ease-in-out
           ${collapsed ? 'w-[60px]' : 'w-60'}`}
       >
         {/* header */}
-        <div className="h-14 border-b border-gray-100 flex items-center px-3 shrink-0">
+        <div className="h-14 border-b border-white/10 flex items-center px-3 shrink-0">
           {/* logo — fades out when collapsed */}
           <div className={`flex-1 overflow-hidden transition-all duration-300 ease-in-out ${collapsed ? 'w-0 opacity-0' : 'opacity-100'}`}>
-            <Logo />
+            <Logo variant="light" />
           </div>
           {/* toggle button */}
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="shrink-0 flex items-center justify-center h-7 w-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="shrink-0 flex items-center justify-center h-7 w-7 rounded-md text-white/50 hover:text-white hover:bg-white/10 transition-colors"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
@@ -200,19 +202,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </nav>
 
         {/* footer */}
-        <div className="border-t border-gray-100 p-3 shrink-0">
+        <div className="border-t border-white/10 p-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
+            <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-gold text-sm font-semibold uppercase shrink-0">
               {user.email[0]}
             </div>
             {/* user info — fades out when collapsed */}
             <div className={`flex-1 min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${collapsed ? 'w-0 opacity-0' : 'opacity-100'}`}>
-              <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
-              <p className="text-xs text-gray-400">Admin</p>
+              <p className="text-sm font-medium text-white truncate">{user.email}</p>
+              <p className="text-xs text-white/50">Admin</p>
             </div>
             <button
               onClick={handleLogout}
-              className={`text-gray-400 hover:text-gray-600 transition-colors shrink-0 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+              className={`text-white/50 hover:text-white transition-colors shrink-0 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               aria-label="Sign out"
             >
               <LogOut size={15} />
@@ -226,13 +228,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="h-14 shrink-0 border-b border-gray-100 bg-white flex items-center px-4 gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="text-gray-500 hover:text-gray-700 lg:hidden"
+            className="text-gray-500 hover:text-brand lg:hidden transition-colors"
             aria-label="Open menu"
           >
             <Menu size={20} />
           </button>
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            Admin <span className="mx-1.5">·</span>
+            Admin <span className="mx-1.5 text-gold">·</span>
             <span className="text-gray-700">{pageLabel}</span>
           </p>
         </header>

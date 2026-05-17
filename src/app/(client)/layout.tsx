@@ -80,11 +80,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   const SidebarContent = () => (
     <>
-      <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-        <Logo />
+      <div className="p-5 border-b border-white/10 flex items-center justify-between">
+        <Logo variant="light" />
         <button
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden text-gray-400 hover:text-gray-600"
+          className="lg:hidden text-white/50 hover:text-white transition-colors"
         >
           <X size={18} />
         </button>
@@ -100,8 +100,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                   href={href}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-brand-light text-brand'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-white/10 text-gold'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Icon size={16} className="shrink-0" />
@@ -113,20 +113,20 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         </ul>
       </nav>
 
-      <div className="border-t border-gray-100 p-4">
+      <div className="border-t border-white/10 p-4">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
+          <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-gold text-sm font-semibold uppercase shrink-0">
             {user.name ? user.name[0] : user.email[0]}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
+            <p className="text-sm font-medium text-white truncate">
               {user.name || user.email}
             </p>
-            <p className="text-xs text-gray-400 capitalize">{user.status}</p>
+            <p className="text-xs text-white/50 capitalize">{user.status}</p>
           </div>
           <button
             onClick={handleLogout}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-white/50 hover:text-white transition-colors"
             aria-label="Sign out"
           >
             <LogOut size={15} />
@@ -149,7 +149,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       {/* Sidebar — overlay on mobile, inline on desktop */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col
+          fixed inset-y-0 left-0 z-50 w-64 bg-brand flex flex-col
           transition-transform duration-200 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:relative lg:translate-x-0 lg:z-auto lg:w-60
@@ -180,7 +180,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             <Menu size={20} />
           </button>
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            End-Client <span className="mx-1.5">·</span>
+            End-Client <span className="mx-1.5 text-gold">·</span>
             <span className="text-gray-700">{pageLabel}</span>
           </p>
         </header>

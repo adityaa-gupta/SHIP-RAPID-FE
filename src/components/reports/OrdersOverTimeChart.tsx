@@ -40,7 +40,7 @@ export function OrdersOverTimeChart({ filters }: { filters: ReportFiltersState }
           <Line
             type="monotone"
             dataKey="count"
-            stroke="#E8920A"
+            stroke="#1A472A"
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}

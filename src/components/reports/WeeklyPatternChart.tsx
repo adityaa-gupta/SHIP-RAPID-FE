@@ -42,7 +42,7 @@ export function WeeklyPatternChart({ filters }: { filters: ReportFiltersState })
             {data.map((entry, i) => (
               <Cell
                 key={i}
-                fill={entry.count === maxCount ? '#E8920A' : '#fed7aa'}
+                fill={entry.count === maxCount ? '#1A472A' : '#C9A843'}
               />
             ))}
           </Bar>
