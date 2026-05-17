@@ -58,16 +58,18 @@ function NavLink({
       href={href}
       onClick={onClick}
       title={collapsed ? label : undefined}
-      className={`flex items-center gap-3 rounded-lg text-sm font-medium transition-colors ${
-        collapsed ? 'px-2.5 py-2.5 justify-center' : 'px-3 py-2.5'
-      } ${
-        active
-          ? 'bg-brand-light text-brand'
-          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+        active ? 'bg-brand-light text-brand' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
       }`}
     >
       <Icon size={16} className="shrink-0" />
-      {!collapsed && label}
+      <span
+        className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+          collapsed ? 'max-w-0 opacity-0' : 'max-w-xs opacity-100'
+        }`}
+      >
+        {label}
+      </span>
     </Link>
   );
 }
@@ -82,7 +84,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => { setHydrated(true); }, []);
 
-  // Persist collapsed state
   useEffect(() => {
     const stored = localStorage.getItem('sidebar-collapsed');
     if (stored === 'true') setCollapsed(true);
@@ -98,7 +99,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (user.role !== 'admin') { router.replace(ROUTES.CLIENT_DASHBOARD); }
   }, [hydrated, user, router]);
 
-  // Close mobile sidebar on route change
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
   if (!hydrated || !user || user.role !== 'admin') return null;
@@ -113,65 +113,44 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
-  const closeSidebar = () => setSidebarOpen(false);
-
   const pageLabel =
     PAGE_LABELS[pathname] ??
     Object.entries(PAGE_LABELS).find(([k]) => pathname.startsWith(k + '/') && k !== ROUTES.ADMIN_DASHBOARD)?.[1] ??
     'Admin';
 
-  const SidebarContent = ({ forMobile = false }: { forMobile?: boolean }) => (
-    <>
-      {/* Header */}
-      <div className={`border-b border-gray-100 flex items-center ${collapsed && !forMobile ? 'justify-center p-3' : 'justify-between p-5'}`}>
-        {(!collapsed || forMobile) && <Logo />}
-        {forMobile ? (
-          <button onClick={closeSidebar} className="text-gray-400 hover:text-gray-600">
+  return (
+    <div className="flex h-screen bg-gray-50 overflow-hidden">
+
+      {/* ── Mobile backdrop ── */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* ── Mobile sidebar (overlay, always full-width) ── */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col
+          transition-transform duration-300 ease-in-out lg:hidden
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      >
+        {/* header */}
+        <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+          <Logo />
+          <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-gray-600">
             <X size={18} />
           </button>
-        ) : (
-          <button
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex items-center justify-center h-6 w-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-          </button>
-        )}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 p-2 overflow-y-auto">
-        <ul className="space-y-0.5">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.href}>
-              <NavLink
-                {...item}
-                collapsed={!forMobile && collapsed}
-                pathname={pathname}
-                onClick={forMobile ? closeSidebar : undefined}
-              />
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {/* Footer */}
-      <div className="border-t border-gray-100 p-3">
-        {collapsed && !forMobile ? (
-          <div className="flex flex-col items-center gap-2">
-            <div className="h-7 w-7 rounded-full bg-brand-light flex items-center justify-center text-brand text-xs font-semibold uppercase shrink-0">
-              {user.email[0]}
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-              title="Sign out"
-            >
-              <LogOut size={14} />
-            </button>
-          </div>
-        ) : (
+        </div>
+        {/* nav */}
+        <nav className="flex-1 p-2 overflow-y-auto">
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.href}>
+                <NavLink {...item} collapsed={false} pathname={pathname} onClick={() => setSidebarOpen(false)} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {/* footer */}
+        <div className="border-t border-gray-100 p-4">
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
               {user.email[0]}
@@ -180,51 +159,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
               <p className="text-xs text-gray-400">Admin</p>
             </div>
+            <button onClick={handleLogout} className="text-gray-400 hover:text-gray-600 transition-colors" aria-label="Sign out">
+              <LogOut size={15} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── Desktop sidebar (collapsible, CSS-animated) ── */}
+      <aside
+        className={`hidden lg:flex flex-col bg-white border-r border-gray-100 shrink-0 overflow-hidden
+          transition-[width] duration-300 ease-in-out
+          ${collapsed ? 'w-[60px]' : 'w-60'}`}
+      >
+        {/* header */}
+        <div className="h-14 border-b border-gray-100 flex items-center px-3 shrink-0">
+          {/* logo — fades out when collapsed */}
+          <div className={`flex-1 overflow-hidden transition-all duration-300 ease-in-out ${collapsed ? 'w-0 opacity-0' : 'opacity-100'}`}>
+            <Logo />
+          </div>
+          {/* toggle button */}
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className="shrink-0 flex items-center justify-center h-7 w-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+          </button>
+        </div>
+
+        {/* nav */}
+        <nav className="flex-1 p-2 overflow-y-auto overflow-x-hidden">
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.href}>
+                <NavLink {...item} collapsed={collapsed} pathname={pathname} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* footer */}
+        <div className="border-t border-gray-100 p-3 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-full bg-brand-light flex items-center justify-center text-brand text-sm font-semibold uppercase shrink-0">
+              {user.email[0]}
+            </div>
+            {/* user info — fades out when collapsed */}
+            <div className={`flex-1 min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${collapsed ? 'w-0 opacity-0' : 'opacity-100'}`}>
+              <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
+              <p className="text-xs text-gray-400">Admin</p>
+            </div>
             <button
               onClick={handleLogout}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+              className={`text-gray-400 hover:text-gray-600 transition-colors shrink-0 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               aria-label="Sign out"
             >
               <LogOut size={15} />
             </button>
           </div>
-        )}
-      </div>
-    </>
-  );
-
-  return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      {/* Mobile backdrop */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={closeSidebar} />
-      )}
-
-      {/* Mobile sidebar (overlay) */}
-      <aside
-        className={`
-          fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col
-          transition-transform duration-200 ease-in-out lg:hidden
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        `}
-      >
-        <SidebarContent forMobile />
+        </div>
       </aside>
 
-      {/* Desktop sidebar (inline, collapsible) */}
-      <aside
-        className={`
-          hidden lg:flex flex-col bg-white border-r border-gray-100
-          transition-all duration-200 ease-in-out shrink-0
-          ${collapsed ? 'w-[60px]' : 'w-60'}
-        `}
-      >
-        <SidebarContent />
-      </aside>
-
-      {/* Main area */}
+      {/* ── Main area ── */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        {/* Topbar */}
         <header className="h-14 shrink-0 border-b border-gray-100 bg-white flex items-center px-4 gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
@@ -238,7 +236,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className="text-gray-700">{pageLabel}</span>
           </p>
         </header>
-
         <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
       </div>
     </div>
