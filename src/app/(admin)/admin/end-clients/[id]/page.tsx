@@ -221,24 +221,38 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         <InfoRow label="Joined" value={formatDate(client.createdAt)} />
 
         {/* Status selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-sm py-2 border-b border-gray-50">
-          <span className="text-gray-500 sm:w-44 sm:shrink-0">Status</span>
-          <div className="flex items-center gap-2 mt-1.5 sm:mt-0 flex-wrap">
-            {(['pending', 'approved', 'on_hold', 'rejected', 'inactive'] as const).map((s) => (
-              <button
-                key={s}
-                disabled={changingStatus}
-                onClick={() => { if (client.status !== s) changeStatus(s); }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-60 ${
-                  client.status === s
-                    ? STATUS_COLORS[s] + ' ring-1 ring-inset ring-current'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
-              >
-                {s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-              </button>
-            ))}
-            {changingStatus && <span className="text-xs text-gray-400">Saving…</span>}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-2 text-sm py-2 border-b border-gray-50">
+          <span className="text-gray-500 sm:w-44 sm:shrink-0 sm:pt-1.5">Status</span>
+          <div className="mt-1.5 sm:mt-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              {(['pending', 'approved', 'on_hold', 'rejected', 'inactive'] as const).map((s) => {
+                const noKyc = !kycLoading && !kyc;
+                const blockedByNoKyc = s === 'approved' && noKyc;
+                return (
+                  <button
+                    key={s}
+                    disabled={changingStatus || blockedByNoKyc}
+                    title={blockedByNoKyc ? 'Client must submit KYC before being approved' : undefined}
+                    onClick={() => { if (client.status !== s) changeStatus(s); }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                      blockedByNoKyc
+                        ? 'bg-gray-100 text-gray-300'
+                        : changingStatus
+                          ? 'opacity-60'
+                          : client.status === s
+                            ? STATUS_COLORS[s] + ' ring-1 ring-inset ring-current'
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    }`}
+                  >
+                    {s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                  </button>
+                );
+              })}
+              {changingStatus && <span className="text-xs text-gray-400">Saving…</span>}
+            </div>
+            {!kycLoading && !kyc && (
+              <p className="text-xs text-amber-600 mt-1.5">Approved is unavailable — no KYC submitted yet.</p>
+            )}
           </div>
         </div>
 
