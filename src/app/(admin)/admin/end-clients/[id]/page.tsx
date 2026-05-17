@@ -158,10 +158,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     onError: (err) => toast.error(extractApiError(err)),
   });
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
   const downloadDoc = async (doc: { filePath: string; type: string; label: string; originalName: string }) => {
-    const url = `${apiUrl}/${doc.filePath}`;
+    const url = doc.filePath;
     const ext = doc.originalName.includes('.') ? doc.originalName.slice(doc.originalName.lastIndexOf('.')) : '';
     const docLabel = DOC_LABELS[doc.type] || doc.label;
     const filename = `${kyc?.name ?? 'client'}-${docLabel}${ext}`;
@@ -329,7 +327,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
                     <span className="font-medium text-gray-700 w-44 shrink-0">{DOC_LABELS[doc.type] || doc.label}</span>
                     <span className="text-gray-500 truncate flex-1">{doc.originalName}</span>
                     <a
-                      href={`${apiUrl}/${doc.filePath}`}
+                      href={doc.filePath}
                       target="_blank"
                       rel="noopener noreferrer"
                       title="View"

@@ -183,7 +183,6 @@ function DocSlot({
 
 // ─── Read-only view after approval ───────────────────────────────────────────
 function ApprovedView({ kyc }: { kyc: Kyc }) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm">
@@ -238,7 +237,7 @@ function ApprovedView({ kyc }: { kyc: Kyc }) {
             {kyc.documents.map((doc, i) => (
               <a
                 key={i}
-                href={`${apiUrl}/${doc.filePath}`}
+                href={doc.filePath}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-sm text-brand hover:underline"
