@@ -121,7 +121,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     'Admin';
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-gray-100 overflow-hidden">
 
       {/* ── Mobile backdrop ── */}
       {sidebarOpen && (

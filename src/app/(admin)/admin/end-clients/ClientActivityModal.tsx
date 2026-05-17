@@ -38,7 +38,7 @@ function actionColor(action: string) {
   if (action === 'KYC_APPROVED')  return 'bg-green-100 text-green-700';
   if (action === 'KYC_REJECTED')  return 'bg-red-100 text-red-700';
   if (action === 'KYC_ON_HOLD')   return 'bg-amber-100 text-amber-700';
-  if (action.includes('KYC'))     return 'bg-purple-100 text-purple-700';
+  if (action.includes('KYC'))     return 'bg-brand-light text-brand';
   if (action.includes('INVITED') || action.includes('ONBOARDED')) return 'bg-blue-100 text-blue-700';
   if (action.includes('ORDER'))   return 'bg-green-100 text-green-700';
   return 'bg-gray-100 text-gray-600';

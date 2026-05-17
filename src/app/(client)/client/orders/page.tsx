@@ -17,11 +17,11 @@ import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 
 const STATUS_COLORS: Record<string, string> = {
-  created:          'bg-gray-100 text-gray-600',
-  manifested:       'bg-gray-100 text-gray-600',
-  picked_up:        'bg-blue-100 text-blue-700',
-  in_transit:       'bg-blue-100 text-blue-700',
-  out_for_delivery: 'bg-purple-100 text-purple-700',
+  created:          'bg-slate-100 text-slate-600',
+  manifested:       'bg-slate-100 text-slate-600',
+  picked_up:        'bg-sky-100 text-sky-700',
+  in_transit:       'bg-sky-100 text-sky-700',
+  out_for_delivery: 'bg-amber-100 text-amber-700',
   delivered:        'bg-green-100 text-green-700',
   rto_initiated:    'bg-orange-100 text-orange-700',
   rto_in_transit:   'bg-orange-100 text-orange-700',
@@ -256,7 +256,7 @@ export default function ClientOrdersPage() {
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[720px]">
             <thead>
@@ -313,7 +313,7 @@ export default function ClientOrdersPage() {
                   </td>
                   <td className="px-5 py-4">
                     {order.placedByAdmin ? (
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">By Admin</span>
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-amber-200">By Admin</span>
                     ) : (
                       <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Self</span>
                     )}
