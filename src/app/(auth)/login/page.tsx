@@ -17,8 +17,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 
 const FEATURES = [
-  { icon: Package, text: 'Multi-carrier order routing in one click' },
-  { icon: MapPin,  text: 'Real-time shipment tracking across all partners' },
+  { icon: Package,   text: 'Multi-carrier order routing in one click' },
+  { icon: MapPin,    text: 'Real-time shipment tracking across all partners' },
   { icon: BarChart3, text: 'Bulk uploads, COD management, and analytics' },
 ];
 
@@ -29,7 +29,6 @@ export default function LoginPage() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Trigger entrance animation after first paint
     const id = requestAnimationFrame(() => setVisible(true));
     if (sessionStorage.getItem('session_expired')) {
       sessionStorage.removeItem('session_expired');
@@ -57,61 +56,56 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-2xl flex"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(18px)',
-        transition: 'opacity 0.45s ease, transform 0.45s ease',
-      }}
-    >
-      {/* ── Brand panel (desktop only) ── */}
-      <div className="hidden lg:flex flex-col justify-between w-[44%] bg-brand p-10 relative overflow-hidden">
-        {/* Decorative background circles */}
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/10 pointer-events-none" />
-        <div className="absolute bottom-0 -left-16 w-80 h-80 rounded-full bg-white/5 pointer-events-none" />
-        <div className="absolute top-1/2 -right-8 w-36 h-36 rounded-full bg-white/5 pointer-events-none" />
+    <div className="min-h-screen flex">
+
+      {/* ── Left brand panel (desktop) ── */}
+      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-brand px-14 py-12 relative overflow-hidden">
+        {/* Decorative circles */}
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 pointer-events-none" />
+        <div className="absolute -bottom-28 -left-20 w-[28rem] h-[28rem] rounded-full bg-white/5 pointer-events-none" />
+        <div className="absolute top-1/2 -right-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none" />
 
         {/* Logo */}
         <div
           style={{
             opacity: visible ? 1 : 0,
             transform: visible ? 'translateY(0)' : 'translateY(10px)',
-            transition: 'opacity 0.5s ease 0.1s, transform 0.5s ease 0.1s',
+            transition: 'opacity 0.5s ease 0.05s, transform 0.5s ease 0.05s',
           }}
         >
           <Logo size="lg" variant="light" />
         </div>
 
-        {/* Hero text + features */}
-        <div
-          className="relative z-10"
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(14px)',
-            transition: 'opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s',
-          }}
-        >
-          <h2 className="text-3xl font-bold text-white leading-tight mb-3">
-            The smarter way<br />to ship
-          </h2>
-          <p className="text-white/65 text-sm leading-relaxed mb-8">
-            Route, track, and manage all your shipments across multiple courier partners — all from one dashboard.
-          </p>
+        {/* Hero + features */}
+        <div className="relative z-10">
+          <div
+            style={{
+              opacity: visible ? 1 : 0,
+              transform: visible ? 'translateY(0)' : 'translateY(16px)',
+              transition: 'opacity 0.5s ease 0.15s, transform 0.5s ease 0.15s',
+            }}
+          >
+            <h2 className="text-4xl font-bold text-white leading-tight mb-4">
+              The smarter way<br />to ship
+            </h2>
+            <p className="text-white/60 text-base leading-relaxed mb-10">
+              Route, track, and manage all your shipments across multiple courier partners — from one unified dashboard.
+            </p>
+          </div>
 
-          <ul className="space-y-3.5">
+          <ul className="space-y-4">
             {FEATURES.map(({ text }, i) => (
               <li
                 key={text}
-                className="flex items-center gap-3"
+                className="flex items-center gap-3.5"
                 style={{
                   opacity: visible ? 1 : 0,
-                  transform: visible ? 'translateX(0)' : 'translateX(-8px)',
-                  transition: `opacity 0.4s ease ${0.3 + i * 0.08}s, transform 0.4s ease ${0.3 + i * 0.08}s`,
+                  transform: visible ? 'translateX(0)' : 'translateX(-10px)',
+                  transition: `opacity 0.4s ease ${0.25 + i * 0.09}s, transform 0.4s ease ${0.25 + i * 0.09}s`,
                 }}
               >
-                <div className="h-6 w-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={13} className="text-white" />
+                <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={14} className="text-white" />
                 </div>
                 <span className="text-white/85 text-sm">{text}</span>
               </li>
@@ -119,14 +113,22 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="text-white/35 text-xs relative z-10">© 2026 ShipRapid · Logistics OS</p>
+        <p
+          className="text-white/30 text-xs relative z-10"
+          style={{
+            opacity: visible ? 1 : 0,
+            transition: 'opacity 0.5s ease 0.5s',
+          }}
+        >
+          © 2026 ShipRapid · Logistics OS
+        </p>
       </div>
 
-      {/* ── Form panel ── */}
-      <div className="flex-1 bg-white flex flex-col justify-center px-8 sm:px-12 py-12">
-        {/* Mobile-only logo */}
+      {/* ── Right form panel ── */}
+      <div className="flex-1 bg-white flex flex-col items-center justify-center px-6 sm:px-12 py-12">
+        {/* Mobile logo */}
         <div
-          className="flex justify-center mb-8 lg:hidden"
+          className="mb-10 lg:hidden"
           style={{
             opacity: visible ? 1 : 0,
             transition: 'opacity 0.4s ease 0.1s',
@@ -136,15 +138,15 @@ export default function LoginPage() {
         </div>
 
         <div
-          className="w-full max-w-sm mx-auto"
+          className="w-full max-w-sm"
           style={{
             opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(12px)',
-            transition: 'opacity 0.45s ease 0.15s, transform 0.45s ease 0.15s',
+            transform: visible ? 'translateY(0)' : 'translateY(14px)',
+            transition: 'opacity 0.45s ease 0.2s, transform 0.45s ease 0.2s',
           }}
         >
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Welcome back</h1>
-          <p className="text-sm text-gray-500 mb-8">Sign in to your ShipRapid account</p>
+          <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">Welcome back</h1>
+          <p className="text-gray-400 mb-9">Sign in to your ShipRapid account</p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
             <Input
@@ -181,7 +183,7 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <Button type="submit" loading={isSubmitting} className="w-full">
+            <Button type="submit" loading={isSubmitting} className="w-full mt-1">
               Sign in
             </Button>
 
@@ -194,6 +196,7 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
+
     </div>
   );
 }

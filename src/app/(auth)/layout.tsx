@@ -23,14 +23,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     }
   }, [hydrated, user, router]);
 
-  // Don't render until store is hydrated to avoid flash
   if (!hydrated) return null;
-  // Don't flash auth page while redirecting an already-authenticated user
   if (user) return null;
 
-  return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4 sm:p-8">
-      {children}
-    </div>
-  );
+  // Each auth page handles its own full-screen layout
+  return <>{children}</>;
 }
