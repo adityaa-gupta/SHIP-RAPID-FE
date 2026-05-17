@@ -51,6 +51,13 @@ export const kycService = {
     return res.data.data!.kyc;
   },
 
+  getKycByClientId: async (clientId: string): Promise<Kyc | null> => {
+    const res = await apiClient.get<ApiEnvelope<{ kyc: Kyc | null }>>(
+      API_ENDPOINTS.KYC.BY_CLIENT(clientId),
+    );
+    return res.data.data!.kyc;
+  },
+
   reviewKyc: async (
     id: string,
     payload: { status: KycStatus; reviewNote?: string },

@@ -17,6 +17,11 @@ export async function listClients(params?: {
   return { data: res.data.data, meta: res.data.meta };
 }
 
+export async function getClient(clientId: string): Promise<Client> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_CLIENTS.DETAIL(clientId));
+  return res.data.data.client;
+}
+
 export async function resendInvite(clientId: string): Promise<void> {
   await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.RESEND_INVITE(clientId));
 }

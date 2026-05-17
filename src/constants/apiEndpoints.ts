@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
     ME: "/api/v1/kyc/me",
     LIST: "/api/v1/kyc",
     DETAIL: (id: string) => `/api/v1/kyc/${id}`,
+    BY_CLIENT: (clientId: string) => `/api/v1/kyc/by-client/${clientId}`,
     REVIEW: (id: string) => `/api/v1/kyc/${id}/review`,
   },
 };
