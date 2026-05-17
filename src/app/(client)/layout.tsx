@@ -20,13 +20,22 @@ import { ROUTES } from '@/constants/routes';
 import { Logo } from '@/components/shared/Logo';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', href: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard },
+  { label: 'Dashboard', href: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard, exact: true },
   { label: 'Orders', href: ROUTES.CLIENT_ORDERS, icon: Package },
   { label: 'Track Shipment', href: ROUTES.CLIENT_TRACK, icon: MapPin },
   { label: 'Profile', href: ROUTES.CLIENT_PROFILE, icon: User },
   { label: 'KYC Verification', href: ROUTES.KYC, icon: FileText },
   { label: 'Settings', href: ROUTES.CLIENT_SETTINGS, icon: Settings },
 ];
+
+const PAGE_LABELS: Record<string, string> = {
+  [ROUTES.CLIENT_DASHBOARD]: 'Dashboard',
+  [ROUTES.CLIENT_ORDERS]: 'Orders',
+  [ROUTES.CLIENT_TRACK]: 'Track Shipment',
+  [ROUTES.CLIENT_PROFILE]: 'Profile',
+  [ROUTES.KYC]: 'KYC Verification',
+  [ROUTES.CLIENT_SETTINGS]: 'Settings',
+};
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -53,6 +62,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
   if (!hydrated || !user || user.role !== 'end_client') return null;
+
+  const pageLabel =
+    PAGE_LABELS[pathname] ??
+    Object.entries(PAGE_LABELS).find(([k]) => pathname.startsWith(k + '/') && k !== ROUTES.CLIENT_DASHBOARD)?.[1] ??
+    'Client';
 
   const handleLogout = async () => {
     try {
@@ -156,16 +170,19 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           </div>
         )}
 
-        {/* Mobile topbar */}
-        <header className="h-14 shrink-0 border-b border-gray-100 bg-white flex items-center px-4 gap-3 lg:hidden">
+        {/* Topbar */}
+        <header className="h-14 shrink-0 border-b border-gray-100 bg-white flex items-center px-4 gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 hover:text-gray-700 lg:hidden"
             aria-label="Open menu"
           >
             <Menu size={20} />
           </button>
-          <Logo size="sm" />
+          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
+            End-Client <span className="mx-1.5">·</span>
+            <span className="text-gray-700">{pageLabel}</span>
+          </p>
         </header>
 
         <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
