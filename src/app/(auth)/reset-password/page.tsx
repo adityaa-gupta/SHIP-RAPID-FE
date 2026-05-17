@@ -7,11 +7,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Lock, KeyRound } from 'lucide-react';
 import { authService } from '@/services/authService';
 import { ROUTES } from '@/constants/routes';
 import { extractApiError } from '@/utils/apiError';
-import { AuthCard } from '@/components/auth/AuthCard';
+import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 
@@ -32,6 +32,25 @@ const schema = z
   });
 type FormValues = z.infer<typeof schema>;
 
+const TIPS = [
+  { icon: Lock,        text: 'At least 8 characters long' },
+  { icon: ShieldCheck, text: 'Mix uppercase, lowercase, numbers & symbols' },
+  { icon: KeyRound,    text: 'Avoid reusing old passwords' },
+];
+
+const leftTips = (
+  <ul className="mt-8 space-y-4">
+    {TIPS.map(({ icon: Icon, text }) => (
+      <li key={text} className="flex items-center gap-3.5">
+        <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+          <Icon size={13} className="text-white" />
+        </div>
+        <span className="text-white/80 text-sm">{text}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -47,19 +66,6 @@ function ResetPasswordForm() {
     resolver: zodResolver(schema),
   });
 
-  if (!token) {
-    return (
-      <AuthCard title="Invalid link" subtitle="This reset link is missing or malformed.">
-        <Link
-          href={ROUTES.FORGOT_PASSWORD}
-          className="block text-center text-sm text-brand hover:underline"
-        >
-          Request a new reset link
-        </Link>
-      </AuthCard>
-    );
-  }
-
   const onSubmit = async (data: FormValues) => {
     try {
       await authService.resetPassword(token, data.newPassword);
@@ -70,8 +76,38 @@ function ResetPasswordForm() {
     }
   };
 
+  if (!token) {
+    return (
+      <AuthSplitLayout
+        heading="Create a new password"
+        subText="Choose a strong password to keep your ShipRapid account secure."
+        leftExtra={leftTips}
+      >
+        <div className="text-center">
+          <div className="h-14 w-14 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mx-auto mb-5">
+            <KeyRound size={24} className="text-red-400" />
+          </div>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-2">Invalid reset link</h1>
+          <p className="text-gray-400 text-sm mb-8">
+            This link is missing or malformed. Please request a new one.
+          </p>
+          <Link href={ROUTES.FORGOT_PASSWORD} className="text-sm font-medium text-brand hover:underline">
+            Request a new reset link
+          </Link>
+        </div>
+      </AuthSplitLayout>
+    );
+  }
+
   return (
-    <AuthCard title="Set a new password" subtitle="Choose a strong password for your account.">
+    <AuthSplitLayout
+      heading="Create a new password"
+      subText="Choose a strong password to keep your ShipRapid account secure."
+      leftExtra={leftTips}
+    >
+      <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">Set new password</h1>
+      <p className="text-gray-400 mb-9">Choose a strong password for your account.</p>
+
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
         <Input
           label="New password"
@@ -121,7 +157,7 @@ function ResetPasswordForm() {
           </Link>
         </p>
       </form>
-    </AuthCard>
+    </AuthSplitLayout>
   );
 }
 

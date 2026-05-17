@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,13 +10,35 @@ import { acceptInvite } from '@/services/clientService';
 import { useAuthStore } from '@/store/authStore';
 import { acceptInviteSchema, type AcceptInviteFormValues } from '@/types/client';
 import { ROUTES } from '@/constants/routes';
-import { AuthCard } from '@/components/auth/AuthCard';
+import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 import type { User } from '@/types/auth';
 
-export default function AcceptInvitePage() {
+const STEPS = [
+  { n: '1', label: 'Set your password', sub: 'Activate your account right here' },
+  { n: '2', label: 'Complete KYC', sub: 'Submit verification documents' },
+  { n: '3', label: 'Start shipping', sub: 'Create and manage shipment orders' },
+];
+
+const leftSteps = (
+  <ol className="mt-8 space-y-5">
+    {STEPS.map(({ n, label, sub }) => (
+      <li key={n} className="flex items-start gap-4">
+        <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
+          <span className="text-white text-sm font-bold">{n}</span>
+        </div>
+        <div>
+          <p className="text-white/90 text-sm font-semibold leading-tight">{label}</p>
+          <p className="text-white/50 text-xs mt-0.5">{sub}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+);
+
+function AcceptInviteForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -44,7 +66,7 @@ export default function AcceptInvitePage() {
     try {
       const { user, accessToken } = await acceptInvite(token, values.password);
       setAuth(user as User, accessToken);
-      toast.success('Password set! Welcome to Shiplane.');
+      toast.success('Password set! Welcome to ShipRapid.');
       router.push(ROUTES.CLIENT_DASHBOARD);
     } catch (err) {
       toast.error(extractApiError(err));
@@ -53,48 +75,79 @@ export default function AcceptInvitePage() {
 
   if (!token) {
     return (
-      <AuthCard title="Invalid Link" subtitle="This invite link is missing or malformed.">
-        <p className="text-sm text-center text-gray-500">
-          Please contact your administrator for a new invite.
-        </p>
-      </AuthCard>
+      <AuthSplitLayout
+        heading="Welcome to ShipRapid"
+        subText="Set your password to activate your account and start managing shipments."
+        leftExtra={leftSteps}
+      >
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold text-gray-900 mb-2">Invalid invite link</h1>
+          <p className="text-gray-400 text-sm">
+            This link is missing or has expired. Please contact your administrator for a new invite.
+          </p>
+        </div>
+      </AuthSplitLayout>
     );
   }
 
   return (
-    <AuthCard
-      title="Set your password"
-      subtitle="Create a password to activate your Shiplane account"
+    <AuthSplitLayout
+      heading="Welcome to ShipRapid"
+      subText="Set your password to activate your account and start managing shipments."
+      leftExtra={leftSteps}
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">Set your password</h1>
+      <p className="text-gray-400 mb-9">Create a password to activate your ShipRapid account.</p>
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
         <Input
           label="Password"
           type={showPassword ? 'text' : 'password'}
-          placeholder="Min 8 chars, uppercase, number, special"
+          placeholder="Min 8 chars · uppercase · number · symbol"
           error={errors.password?.message}
           endIcon={
-            <button type="button" onClick={() => setShowPassword((v) => !v)} tabIndex={-1}>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="hover:text-gray-600 transition-colors"
+            >
               {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
             </button>
           }
           {...register('password')}
         />
+
         <Input
           label="Confirm Password"
           type={showConfirm ? 'text' : 'password'}
           placeholder="Repeat your password"
           error={errors.confirmPassword?.message}
           endIcon={
-            <button type="button" onClick={() => setShowConfirm((v) => !v)} tabIndex={-1}>
-              {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+            <button
+              type="button"
+              onClick={() => setShowConfirm((v) => !v)}
+              aria-label={showConfirm ? 'Hide password' : 'Show password'}
+              className="hover:text-gray-600 transition-colors"
+            >
+              {showConfirm ? <Eye size={16} /> : <EyeOff size={16} />}
             </button>
           }
           {...register('confirmPassword')}
         />
+
         <Button type="submit" loading={isSubmitting} className="w-full">
           Activate Account
         </Button>
       </form>
-    </AuthCard>
+    </AuthSplitLayout>
+  );
+}
+
+export default function AcceptInvitePage() {
+  return (
+    <Suspense>
+      <AcceptInviteForm />
+    </Suspense>
   );
 }
