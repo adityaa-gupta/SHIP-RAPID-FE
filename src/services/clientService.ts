@@ -27,6 +27,11 @@ export async function updateDeliveryType(clientId: string, deliveryType: 'manual
   return res.data.data.client;
 }
 
+export async function updateClientStatus(clientId: string, status: string): Promise<Client> {
+  const res = await apiClient.patch(API_ENDPOINTS.ADMIN_CLIENTS.UPDATE_STATUS(clientId), { status });
+  return res.data.data.client;
+}
+
 export async function resendInvite(clientId: string): Promise<void> {
   await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.RESEND_INVITE(clientId));
 }

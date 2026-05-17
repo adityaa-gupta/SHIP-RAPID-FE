@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, ExternalLink, Download, X, FileText } from 'lucide-react';
 import { kycService } from '@/services/kycService';
-import { getClient, updateDeliveryType } from '@/services/clientService';
+import { getClient, updateDeliveryType, updateClientStatus } from '@/services/clientService';
 import { extractApiError } from '@/utils/apiError';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/Button';
@@ -117,6 +117,16 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     retry: false,
   });
 
+  const { mutate: changeStatus, isPending: changingStatus } = useMutation({
+    mutationFn: (status: string) => updateClientStatus(id, status),
+    onSuccess: () => {
+      toast.success('Client status updated.');
+      queryClient.invalidateQueries({ queryKey: ['admin-client', id] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+    onError: (err) => toast.error(extractApiError(err)),
+  });
+
   const { mutate: changeDeliveryType, isPending: changingDelivery } = useMutation({
     mutationFn: (deliveryType: 'manual' | 'auto') => updateDeliveryType(id, deliveryType),
     onSuccess: () => {
@@ -209,7 +219,28 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         <InfoRow label="Name" value={client.name} />
         <InfoRow label="Email" value={client.email} />
         <InfoRow label="Joined" value={formatDate(client.createdAt)} />
-        <InfoRow label="Status" value={client.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} />
+
+        {/* Status selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-sm py-2 border-b border-gray-50">
+          <span className="text-gray-500 sm:w-44 sm:shrink-0">Status</span>
+          <div className="flex items-center gap-2 mt-1.5 sm:mt-0 flex-wrap">
+            {(['pending', 'approved', 'on_hold', 'rejected', 'inactive'] as const).map((s) => (
+              <button
+                key={s}
+                disabled={changingStatus}
+                onClick={() => { if (client.status !== s) changeStatus(s); }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-60 ${
+                  client.status === s
+                    ? STATUS_COLORS[s] + ' ring-1 ring-inset ring-current'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                {s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+              </button>
+            ))}
+            {changingStatus && <span className="text-xs text-gray-400">Saving…</span>}
+          </div>
+        </div>
 
         {/* Delivery type toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-sm py-2 border-t border-gray-50 mt-1">
