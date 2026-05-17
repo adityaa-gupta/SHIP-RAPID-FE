@@ -1,11 +1,13 @@
 interface LogoProps {
   size?: "sm" | "md" | "lg";
+  variant?: "dark" | "light";
 }
 
-export function Logo({ size = "md" }: LogoProps) {
+export function Logo({ size = "md", variant = "dark" }: LogoProps) {
   const iconPx = size === "sm" ? 28 : size === "lg" ? 48 : 36;
-  // logo.png: globe takes top ~65%, "ShipRapid" text takes bottom ~35% — clip it
+  // logo.png: globe takes top ~85%, "ShipRapid" text takes bottom ~15% — clip it
   const clipH = Math.round(iconPx * 0.85);
+  const isLight = variant === "light";
 
   return (
     <div className="flex items-center gap-2 shrink-0">
@@ -27,14 +29,14 @@ export function Logo({ size = "md" }: LogoProps) {
 
       <div className="flex flex-col leading-none">
         <span
-          className={`font-bold text-gray-900 ${
+          className={`font-bold ${isLight ? "text-white" : "text-gray-900"} ${
             size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-base"
           }`}
         >
-          Ship<span className="text-brand">Rapid</span>
+          Ship<span className={isLight ? "text-white/75" : "text-brand"}>Rapid</span>
         </span>
         {size !== "sm" && (
-          <span className="text-[9px] font-medium uppercase tracking-widest text-gray-400">
+          <span className={`text-[9px] font-medium uppercase tracking-widest ${isLight ? "text-white/50" : "text-gray-400"}`}>
             Logistics OS
           </span>
         )}
