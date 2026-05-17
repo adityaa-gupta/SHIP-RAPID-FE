@@ -74,7 +74,7 @@ export default function AcceptInvitePage() {
           error={errors.password?.message}
           endIcon={
             <button type="button" onClick={() => setShowPassword((v) => !v)} tabIndex={-1}>
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
             </button>
           }
           {...register('password')}
