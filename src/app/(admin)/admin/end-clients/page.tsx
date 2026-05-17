@@ -2,10 +2,11 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Search, ChevronLeft, ChevronRight, UserPlus, ShoppingBag, Download,
-  MoreHorizontal, Mail, Activity, Users,
+  MoreHorizontal, Mail, Activity, Users, Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { listClients, resendInvite } from "@/services/clientService";
@@ -44,9 +45,10 @@ interface ActionsMenuProps {
   onPlaceOrder: () => void;
   onViewActivity: () => void;
   onResendInvite: () => void;
+  onViewDetails: () => void;
 }
 
-function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivity, onResendInvite }: ActionsMenuProps) {
+function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails }: ActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -87,6 +89,13 @@ function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivit
           className="z-50 w-44 bg-white border border-gray-200 rounded-lg shadow-lg py-1"
         >
           <button
+            onClick={() => { onViewDetails(); setOpen(false); }}
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            <Eye size={14} />
+            View Details
+          </button>
+          <button
             onClick={() => { onPlaceOrder(); setOpen(false); }}
             className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
@@ -117,6 +126,7 @@ function ActionsMenu({ clientId, clientName, status, onPlaceOrder, onViewActivit
 }
 
 export default function AdminEndClientsPage() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -316,6 +326,7 @@ export default function AdminEndClientsPage() {
                       clientId={client.id}
                       clientName={client.name ?? client.email}
                       status={client.status}
+                      onViewDetails={() => router.push(ROUTES.ADMIN_END_CLIENT_DETAIL(client.id))}
                       onPlaceOrder={() => setOrderTarget({ id: client.id, name: client.name ?? client.email, status: client.status })}
                       onViewActivity={() => setActivityTarget({ id: client.id, name: client.name ?? client.email })}
                       onResendInvite={() => resendMutation.mutate(client.id)}
