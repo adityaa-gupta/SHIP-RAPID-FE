@@ -15,7 +15,7 @@ import type {
 } from '@/types/reports';
 
 function filtersToParams(f: ReportFiltersState) {
-  return { from: f.from, to: f.to, clientId: f.clientId };
+  return { from: f.from, to: f.to };
 }
 
 export async function fetchSummary(f: ReportFiltersState): Promise<ReportSummary> {
