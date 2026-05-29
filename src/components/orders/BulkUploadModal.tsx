@@ -89,7 +89,7 @@ const SAMPLE_ROWS = [
     payment_mode: 'cod', product_value: 850, cod_amount: 850,
     description: 'Clothing', description2: '',
     hsn_code: '6204', product_category: 'Apparel', unit_of_product: 3,
-    csb_type: '',
+    csb_type: '',  // leave blank for domestic; use CSB-4 or CSB-5 for international only
   },
 ];
 
