@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, CheckCircle, XCircle, Lock } from 'lucide-react';
 import { rateCardService } from '@/services/rateCardService';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
@@ -97,19 +97,27 @@ export default function RateCardsPage() {
               </p>
 
               <div className="flex gap-2 pt-1 border-t border-gray-100">
-                <button
-                  onClick={() => router.push(ROUTES.ADMIN_RATE_CARD_EDIT(card.id))}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-light rounded-lg transition-colors"
-                >
-                  <Edit2 size={13} /> Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(card.id, card.name)}
-                  disabled={deleteMutation.isPending}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <Trash2 size={13} /> Delete
-                </button>
+                {!card.courierId && !card.endClientId ? (
+                  <div className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-gray-400">
+                    <Lock size={13} /> Default — read only
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => router.push(ROUTES.ADMIN_RATE_CARD_EDIT(card.id))}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-light rounded-lg transition-colors"
+                    >
+                      <Edit2 size={13} /> Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(card.id, card.name)}
+                      disabled={deleteMutation.isPending}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      <Trash2 size={13} /> Delete
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}
