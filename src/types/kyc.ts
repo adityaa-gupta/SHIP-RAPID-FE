@@ -74,30 +74,26 @@ export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
 };
 
 export const REQUIRED_DOCS: Record<BusinessType, string[]> = {
-  domestic_individual: ["pan", "aadhaar", "gst", "cancelled_cheque"],
-  domestic_company: [
-    "pan",
-    "aadhaar",
-    "gst",
-    "tan",
-    "certificate_of_incorporation",
-    "msme_certificate",
-    "non_msme_declaration",
-    "cancelled_cheque",
-  ],
-  international_individual: ["aadhaar", "gst", "pan"],
-  international_company: ["aadhaar", "gst", "pan", "iec", "ad_code", "tan"],
+  domestic_individual:     ["pan", "aadhaar", "gst", "cancelled_cheque"],
+  domestic_company:        ["pan", "aadhaar", "gst", "tan", "certificate_of_incorporation", "cancelled_cheque"],
+  international_individual:["aadhaar", "gst", "pan"],
+  international_company:   ["aadhaar", "gst", "pan", "iec", "ad_code", "tan"],
+};
+
+// Optional extras — not required but can be uploaded
+export const OPTIONAL_DOCS: Partial<Record<BusinessType, string[]>> = {
+  domestic_company: ["msme_certificate", "non_msme_declaration"],
 };
 
 export const DOC_LABELS: Record<string, string> = {
-  pan: "PAN Card",
-  aadhaar: "Aadhaar Card",
-  gst: "GST Certificate",
-  cancelled_cheque: "Cancelled Cheque",
-  tan: "TAN Certificate",
+  pan:                          "PAN Card",
+  aadhaar:                      "Aadhaar (Front & Back)",
+  gst:                          "GST Certificate",
+  cancelled_cheque:             "Cancelled Cheque",
+  tan:                          "TAN Certificate",
   certificate_of_incorporation: "Certificate of Incorporation",
-  msme_certificate: "MSME Certificate",
-  non_msme_declaration: "NON MSME Declaration",
-  iec: "IEC Certificate",
-  ad_code: "Ad Code",
+  msme_certificate:             "MSME Certificate",
+  non_msme_declaration:         "NON-MSME Declaration",
+  iec:                          "IEC Certificate",
+  ad_code:                      "AD Code Letter",
 };

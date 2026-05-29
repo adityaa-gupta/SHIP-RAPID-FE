@@ -3,15 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Upload, X, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { createOrder, listMyOrders } from '@/services/orderService';
 import { MultiSelectDropdown } from '@/components/ui/MultiSelectDropdown';
 import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
-import { createOrderSchema, type CreateOrderFormValues } from '@/types/order';
-import { OrderFormFields } from '@/components/orders/OrderFormFields';
+import type { CreateOrderFormValues } from '@/types/order';
+import { OrderWizard } from '@/components/orders/OrderWizard';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
@@ -60,7 +58,7 @@ export default function ClientOrdersPage() {
   ];
 
   const queryClient = useQueryClient();
-  const user = useAuthStore((s) => s.user);
+  const user        = useAuthStore((s) => s.user);
   const kycApproved = user?.status === 'approved';
 
   const params = {
@@ -95,17 +93,11 @@ export default function ClientOrdersPage() {
     }
   }, [data, page, queryClient]);
 
-  const form = useForm<CreateOrderFormValues>({
-    resolver: zodResolver(createOrderSchema) as never,
-    defaultValues: { paymentMode: 'prepaid', orderAmount: 0, codAmount: 0 },
-  });
-
   const mutation = useMutation({
     mutationFn: (data: CreateOrderFormValues) => createOrder(data),
     onSuccess: (order) => {
       toast.success(`Order ${order.orderNumber} created!`);
       queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-      form.reset({ paymentMode: 'prepaid', orderAmount: 0, codAmount: 0 });
       setShowForm(false);
     },
     onError: (err) => toast.error(extractApiError(err)),
@@ -153,26 +145,17 @@ export default function ClientOrdersPage() {
 
       {showBulkModal && <BulkUploadModal mode="client" onClose={() => setShowBulkModal(false)} />}
 
-      {/* Create Order Slide-in Panel */}
+      {/* Create Order Slide-in Panel (wizard) */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex">
           <div className="flex-1 bg-black/40" onClick={() => setShowForm(false)} />
-          <div className="w-full max-w-lg bg-white shadow-xl flex flex-col h-full overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-lg font-semibold text-gray-900">New Order</h2>
-              <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600">
-                <X size={20} />
-              </button>
-            </div>
-            <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="flex-1 flex flex-col">
-              <div className="flex-1 px-6 py-5">
-                <OrderFormFields form={form as unknown as import('react-hook-form').UseFormReturn<import('react-hook-form').FieldValues, any, any>} />
-              </div>
-              <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
-                <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)}>Cancel</Button>
-                <Button type="submit" loading={mutation.isPending} className="flex-1">Place Order</Button>
-              </div>
-            </form>
+          <div className="w-full max-w-lg bg-white shadow-xl flex flex-col h-full">
+            <OrderWizard
+              mode="client"
+              onSubmit={(data) => mutation.mutate(data)}
+              onCancel={() => setShowForm(false)}
+              isSubmitting={mutation.isPending}
+            />
           </div>
         </div>
       )}

@@ -40,10 +40,26 @@ export async function adminCreateOrder(data: AdminCreateOrderFormValues): Promis
   return res.data.data.order;
 }
 
+export interface BulkCreatedEntry {
+  row:              number;
+  orderNumber:      string;
+  recipientName:    string;
+  deliveryPincode:  string;
+  deliveryCity:     string;
+  deliveryState:    string;
+  deliveryType:     string;
+  paymentMode:      string;
+  codAmount:        number;
+  weightGrams:      number;
+  originZone:       string | null;
+  destZone:         string | null;
+  estimatedFreight: number | null;
+}
+
 export interface BulkUploadResult {
   successCount: number;
   failedCount: number;
-  created: { row: number; orderNumber: string }[];
+  created: BulkCreatedEntry[];
   failed: { row: number; errors: string[] }[];
 }
 
@@ -63,5 +79,62 @@ export async function adminBulkUploadOrders(endClientId: string, file: File): Pr
   const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.BULK_UPLOAD, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+  return res.data.data;
+}
+
+export interface FreightEstimateInput {
+  orderType: string;
+  pickupPincode: string;
+  deliveryPincode: string;
+  weightGrams: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  orderAmount?: number;
+  paymentMode?: 'cod' | 'prepaid';
+  codAmount?: number;
+}
+
+export interface FreightBreakdown {
+  originZone: string;
+  destZone: string;
+  deadWeightKg: number;
+  volWeightKg: number;
+  chargeableWeightKg: number;
+  baseRate: number;
+  baseFreight: number;
+  fuelSurcharge: number;
+  hpJkNeSurcharge: number;
+  minFreightApplied: boolean;
+  docketCharges: number;
+  fov: number;
+  greenTax: number;
+  codCharge: number;
+  subtotalBeforeGst: number;
+  gst: number;
+  total: number;
+}
+
+export async function estimateRate(input: FreightEstimateInput, isAdmin = false): Promise<FreightBreakdown> {
+  const url = isAdmin ? API_ENDPOINTS.ADMIN_ORDERS.ESTIMATE_RATE : API_ENDPOINTS.ORDERS.ESTIMATE_RATE;
+  const res = await apiClient.post(url, input);
+  return res.data.data.breakdown;
+}
+
+export interface ServiceablePincode {
+  pincode: string;
+  city: string;
+  state: string;
+}
+
+export async function searchServiceablePincodes(
+  deliveryTypeKey: string,
+  search: string,
+  isAdmin = false,
+  context?: 'pickup' | 'delivery',
+  paymentMode?: 'prepaid' | 'cod',
+): Promise<ServiceablePincode[]> {
+  const url = isAdmin ? API_ENDPOINTS.ADMIN_ORDERS.SERVICEABLE_PINCODES : API_ENDPOINTS.ORDERS.SERVICEABLE_PINCODES;
+  const res = await apiClient.get(url, { params: { type: deliveryTypeKey, search, limit: 20, context, paymentMode } });
   return res.data.data;
 }

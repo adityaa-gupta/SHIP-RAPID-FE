@@ -6,6 +6,7 @@ export interface Client {
   name: string | null;
   status: string;
   deliveryType: 'manual' | 'auto';
+  rateCardAssignments: Record<string, string>;
   createdAt: string;
   kycStatus: string | null;
 }

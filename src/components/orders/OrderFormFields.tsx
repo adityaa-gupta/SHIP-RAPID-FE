@@ -1,102 +1,197 @@
 'use client';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type UseFormReturn, type FieldValues } from 'react-hook-form';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronUp, Package } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { usePincodeAutofill } from '@/hooks/usePincodeAutofill';
+import { estimateRate, type FreightBreakdown } from '@/services/orderService';
+import { PincodeTypeahead } from './PincodeTypeahead';
 
 interface Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<FieldValues, any, any>;
+  isAdmin?: boolean;
+  orderType: string;
+  paymentMode: 'cod' | 'prepaid';
+  onServiceabilityChange?: (serviceable: boolean) => void;
 }
 
-export function OrderFormFields({ form }: Props) {
+export function OrderFormFields({
+  form,
+  isAdmin = false,
+  orderType,
+  paymentMode,
+  onServiceabilityChange,
+}: Props) {
   const { register, watch, setValue, formState: { errors } } = form;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const e = errors as any;
 
-  const paymentMode = watch('paymentMode') as 'cod' | 'prepaid' | undefined;
+  const shipmentType = watch('shipmentType') as 'forward' | 'reverse' | undefined;
+  const [showOptional, setShowOptional] = useState(false);
 
-  const { loading: pincodeLoading, notFound: pincodeNotFound } = usePincodeAutofill(
+  // Delivery pincode serviceability state
+  const [deliveryServiceable, setDeliveryServiceable] = useState(false);
+
+  // Freight estimate state
+  const [estimate, setEstimate]     = useState<FreightBreakdown | null>(null);
+  const [estimating, setEstimating] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { loading: pickupLoading } = usePincodeAutofill(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     form as any,
-    'recipient.address.pincode',
-    'recipient.address.city',
-    'recipient.address.state',
+    'pickup.pincode',
+    'pickup.city',
+    'pickup.state',
   );
 
-  // Auto-zero codAmount when switching to prepaid
+  // Auto-zero codAmount when switching to prepaid (prop-driven)
   useEffect(() => {
-    if (paymentMode === 'prepaid') {
-      setValue('codAmount', 0);
-    }
+    if (paymentMode === 'prepaid') setValue('codAmount', 0);
   }, [paymentMode, setValue]);
 
-  return (
-    <div className="space-y-5">
-      {/* Payment Mode */}
-      <div>
-        <p className="text-sm font-medium text-gray-700 mb-3">Payment Type</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {(['cod', 'prepaid'] as const).map((mode) => {
-            const selected = paymentMode === mode;
-            return (
-              <label
-                key={mode}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
-                  selected
-                    ? 'border-brand bg-orange-50 text-brand'
-                    : 'border-gray-200 hover:border-gray-300 text-gray-600'
-                }`}
-              >
-                <input
-                  type="radio"
-                  value={mode}
-                  className="sr-only"
-                  {...register('paymentMode')}
-                />
-                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                  selected ? 'border-brand' : 'border-gray-300'
-                }`}>
-                  {selected && <span className="w-2 h-2 rounded-full bg-brand" />}
-                </span>
-                <div>
-                  <p className="text-sm font-medium leading-none">
-                    {mode === 'cod' ? 'Cash on Delivery' : 'Prepaid'}
-                  </p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {mode === 'cod' ? 'Collect at delivery' : 'Already paid'}
-                  </p>
-                </div>
-              </label>
-            );
-          })}
-        </div>
-        {e.paymentMode && (
-          <p className="mt-1 text-xs text-red-500">{e.paymentMode.message}</p>
-        )}
-      </div>
+  // Default shipmentType to forward
+  useEffect(() => {
+    if (!shipmentType) setValue('shipmentType', 'forward');
+  }, [shipmentType, setValue]);
 
-      {/* Order Amount + COD Amount */}
+  // Propagate serviceability up
+  useEffect(() => {
+    onServiceabilityChange?.(deliveryServiceable);
+  }, [deliveryServiceable, onServiceabilityChange]);
+
+  // Live freight estimate — debounced
+  const pickupPincode   = watch('pickup.pincode') as string | undefined;
+  const deliveryPincode = watch('recipient.address.pincode') as string | undefined;
+  const weightGrams     = watch('package.weightGrams') as number | undefined;
+  const lengthCm        = watch('package.dimensions.length') as number | undefined;
+  const widthCm         = watch('package.dimensions.width') as number | undefined;
+  const heightCm        = watch('package.dimensions.height') as number | undefined;
+  const orderAmount     = watch('orderAmount') as number | undefined;
+  const codAmount       = watch('codAmount') as number | undefined;
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const ready =
+      deliveryServiceable &&
+      orderType &&
+      pickupPincode?.length === 6 &&
+      deliveryPincode?.length === 6 &&
+      weightGrams && weightGrams > 0;
+
+    if (!ready) { setEstimate(null); return; }
+
+    debounceRef.current = setTimeout(async () => {
+      setEstimating(true);
+      try {
+        const result = await estimateRate({
+          orderType,
+          pickupPincode:   pickupPincode!,
+          deliveryPincode: deliveryPincode!,
+          weightGrams:     weightGrams!,
+          lengthCm:        lengthCm || undefined,
+          widthCm:         widthCm  || undefined,
+          heightCm:        heightCm || undefined,
+          orderAmount:     orderAmount || undefined,
+          paymentMode,
+          codAmount:       codAmount || undefined,
+        }, isAdmin);
+        setEstimate(result);
+      } catch {
+        setEstimate(null);
+      } finally {
+        setEstimating(false);
+      }
+    }, 600);
+
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliveryServiceable, orderType, pickupPincode, deliveryPincode, weightGrams, lengthCm, widthCm, heightCm, orderAmount, paymentMode, codAmount]);
+
+  return (
+    <div className="space-y-6">
+
+      {/* Product Value + COD Amount */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
-          label="Order Amount (₹)"
+          label="Product Value (₹) *"
           type="number"
-          placeholder="Invoice / declared value"
+          placeholder="Declared value of goods"
           error={e.orderAmount?.message}
           {...register('orderAmount', { valueAsNumber: true })}
         />
         {paymentMode === 'cod' && (
           <Input
-            label="COD Amount (₹)"
+            label="COD Value (₹)"
             type="number"
-            placeholder="Amount to collect"
+            placeholder="Amount to collect at delivery"
             error={e.codAmount?.message}
             {...register('codAmount', { valueAsNumber: true })}
           />
         )}
+      </div>
+
+      {/* Pickup / Consignor */}
+      <div>
+        <p className="text-sm font-medium text-gray-700 mb-3">Pickup / Consignor <span className="text-red-500">*</span></p>
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="Company Name (optional)"
+              placeholder="Sender company"
+              {...register('pickup.companyName')}
+            />
+            <Input
+              label="Contact No. (optional)"
+              placeholder="10-digit number"
+              error={e.pickup?.phone?.message}
+              {...register('pickup.phone')}
+            />
+            <Input
+              label="Email ID (optional)"
+              type="email"
+              placeholder="sender@company.com"
+              error={e.pickup?.email?.message}
+              {...register('pickup.email')}
+            />
+          </div>
+          <Input
+            label="Pickup Address"
+            placeholder="Building / Street"
+            error={e.pickup?.line1?.message}
+            {...register('pickup.line1')}
+          />
+          <Input
+            label="Address Line 2 (optional)"
+            placeholder="Landmark / Area"
+            {...register('pickup.line2')}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="City"
+              placeholder="Auto-filled from pincode"
+              error={e.pickup?.city?.message}
+              {...register('pickup.city')}
+            />
+            <Input
+              label="State"
+              placeholder="Auto-filled from pincode"
+              error={e.pickup?.state?.message}
+              {...register('pickup.state')}
+            />
+            <Input
+              label="Pincode"
+              placeholder="6-digit"
+              maxLength={6}
+              error={e.pickup?.pincode?.message}
+              endIcon={pickupLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
+              {...register('pickup.pincode')}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Recipient */}
@@ -118,7 +213,7 @@ export function OrderFormFields({ form }: Props) {
         </div>
       </div>
 
-      {/* Address */}
+      {/* Delivery Address */}
       <div>
         <p className="text-sm font-medium text-gray-700 mb-3">Delivery Address</p>
         <div className="space-y-3">
@@ -146,13 +241,21 @@ export function OrderFormFields({ form }: Props) {
               error={e.recipient?.address?.state?.message}
               {...register('recipient.address.state')}
             />
-            <Input
-              label="Pincode"
-              placeholder="6-digit"
-              maxLength={6}
+            <PincodeTypeahead
+              deliveryTypeKey={orderType}
+              isAdmin={isAdmin}
+              context="delivery"
+              paymentMode={paymentMode}
+              value={deliveryPincode ?? ''}
+              onPincodeChange={(pin) => setValue('recipient.address.pincode', pin)}
+              onCityState={(city, state) => {
+                setValue('recipient.address.city', city);
+                setValue('recipient.address.state', state);
+              }}
+              onServiceabilityChange={(ok) => setDeliveryServiceable(ok)}
               error={e.recipient?.address?.pincode?.message}
-              endIcon={pincodeLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
-              {...register('recipient.address.pincode')}
+              label="Delivery Pincode"
+              placeholder="Pincode or city"
             />
           </div>
         </div>
@@ -161,32 +264,218 @@ export function OrderFormFields({ form }: Props) {
       {/* Package */}
       <div>
         <p className="text-sm font-medium text-gray-700 mb-3">Package</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Weight (grams)"
+              type="number"
+              placeholder="e.g. 500"
+              error={e.package?.weightGrams?.message}
+              {...register('package.weightGrams', { valueAsNumber: true })}
+            />
+            <Input
+              label="No. of Boxes"
+              type="number"
+              placeholder="1"
+              error={e.noOfBoxes?.message}
+              {...register('noOfBoxes', { valueAsNumber: true })}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="Length (cm, optional)"
+              type="number"
+              placeholder="0"
+              {...register('package.dimensions.length', { valueAsNumber: true })}
+            />
+            <Input
+              label="Width (cm, optional)"
+              type="number"
+              placeholder="0"
+              {...register('package.dimensions.width', { valueAsNumber: true })}
+            />
+            <Input
+              label="Height (cm, optional)"
+              type="number"
+              placeholder="0"
+              {...register('package.dimensions.height', { valueAsNumber: true })}
+            />
+          </div>
           <Input
-            label="Weight (grams)"
-            type="number"
-            placeholder="e.g. 500"
-            error={e.package?.weightGrams?.message}
-            {...register('package.weightGrams', { valueAsNumber: true })}
-          />
-          <Input
-            label="Package Description (optional)"
+            label="Product Description (optional)"
             placeholder="e.g. Electronics"
             {...register('package.description')}
           />
         </div>
       </div>
 
-      {/* Notes */}
+      {/* Shipment Type */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
-        <textarea
-          placeholder="Any special instructions..."
-          rows={2}
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
-          {...register('notes')}
-        />
+        <p className="text-sm font-medium text-gray-700 mb-3">Shipment Type</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {(['forward', 'reverse'] as const).map((type) => {
+            const selected = (shipmentType ?? 'forward') === type;
+            return (
+              <label
+                key={type}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
+                  selected
+                    ? 'border-brand bg-brand-light text-brand'
+                    : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                }`}
+              >
+                <input type="radio" value={type} className="sr-only" {...register('shipmentType')} />
+                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                  selected ? 'border-brand' : 'border-gray-300'
+                }`}>
+                  {selected && <span className="w-2 h-2 rounded-full bg-brand" />}
+                </span>
+                <div>
+                  <p className="text-sm font-medium leading-none capitalize">{type}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {type === 'forward' ? 'Deliver to customer' : 'Return to origin'}
+                  </p>
+                </div>
+              </label>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Optional / Advanced Fields */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowOptional((v) => !v)}
+          className="flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-hover transition-colors"
+        >
+          {showOptional ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          {showOptional ? 'Hide' : 'Show'} additional fields (SKU, product info, international)
+        </button>
+
+        {showOptional && (
+          <div className="mt-4 space-y-4 pl-1 border-l-2 border-brand-light">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="SKU (optional)"
+                placeholder="Product SKU / reference"
+                {...register('sku')}
+              />
+              <Input
+                label="Channel Name (optional)"
+                placeholder="e.g. Shopify, Amazon"
+                {...register('channelName')}
+              />
+            </div>
+
+            <Input
+              label="Product Description 2 (optional)"
+              placeholder="Additional product details"
+              {...register('package.description2')}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input
+                label="HSN Code (optional)"
+                placeholder="e.g. 8517"
+                {...register('hsnCode')}
+              />
+              <Input
+                label="Product Category (optional)"
+                placeholder="e.g. Electronics"
+                {...register('productCategory')}
+              />
+              <Input
+                label="Unit of Product (optional)"
+                type="number"
+                placeholder="Qty"
+                {...register('unitOfProduct', { valueAsNumber: true })}
+              />
+            </div>
+
+            {/* International */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">CSB Type (international)</label>
+              <select
+                className="w-full sm:max-w-xs px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                {...register('csbType')}
+              >
+                <option value="">Not applicable</option>
+                <option value="CSB-4">CSB-4</option>
+                <option value="CSB-5">CSB-5</option>
+              </select>
+            </div>
+
+          </div>
+        )}
+      </div>
+
+      {/* Freight Estimate Callout */}
+      {(estimating || estimate) && (
+        <div className="rounded-xl border border-brand/20 bg-brand-light p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Package size={15} className="text-brand" />
+            <p className="text-sm font-semibold text-brand">Estimated Freight</p>
+            {estimating && <Loader2 size={13} className="ml-auto animate-spin text-brand" />}
+          </div>
+          {estimate && (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs text-gray-700 mb-3">
+                {estimate.originZone !== '-' && (
+                  <>
+                    <span className="text-gray-500">Route</span>
+                    <span className="col-span-1 sm:col-span-2 font-medium">{estimate.originZone} → {estimate.destZone}</span>
+                  </>
+                )}
+                {estimate.originZone === '-' && (
+                  <>
+                    <span className="text-gray-500">Dest zone</span>
+                    <span className="col-span-1 sm:col-span-2 font-medium">Zone {estimate.destZone}</span>
+                  </>
+                )}
+                <span className="text-gray-500">Dead weight</span>
+                <span>{estimate.deadWeightKg} kg</span>
+                <span>{estimate.volWeightKg > 0 && `Vol. ${estimate.volWeightKg} kg`}</span>
+                {estimate.baseRate > 0 && (
+                  <>
+                    <span className="text-gray-500">Chargeable</span>
+                    <span className="col-span-1 sm:col-span-2">{estimate.chargeableWeightKg} kg @ ₹{estimate.baseRate}/kg</span>
+                  </>
+                )}
+                {estimate.baseRate === 0 && (
+                  <>
+                    <span className="text-gray-500">Chargeable</span>
+                    <span className="col-span-1 sm:col-span-2">{estimate.chargeableWeightKg} kg (weight slab)</span>
+                  </>
+                )}
+                {estimate.fuelSurcharge > 0 && (<><span className="text-gray-500">Fuel surcharge (14%)</span><span className="col-span-1 sm:col-span-2">₹{estimate.fuelSurcharge}</span></>)}
+                {estimate.hpJkNeSurcharge > 0 && (<><span className="text-gray-500">HP/J&amp;K/NE surcharge</span><span className="col-span-1 sm:col-span-2">₹{estimate.hpJkNeSurcharge}</span></>)}
+                {estimate.docketCharges > 0 && (<><span className="text-gray-500">Docket charges</span><span className="col-span-1 sm:col-span-2">₹{estimate.docketCharges}</span></>)}
+                {estimate.fov > 0 && (<><span className="text-gray-500">FOV</span><span className="col-span-1 sm:col-span-2">₹{estimate.fov}</span></>)}
+                {estimate.greenTax > 0 && (<><span className="text-gray-500">Green tax</span><span className="col-span-1 sm:col-span-2">₹{estimate.greenTax}</span></>)}
+                {estimate.codCharge > 0 && (<><span className="text-gray-500">COD charge</span><span className="col-span-1 sm:col-span-2">₹{estimate.codCharge}</span></>)}
+                {estimate.gst > 0 && (
+                  <>
+                    <span className="text-gray-400 text-xs">Subtotal</span>
+                    <span className="col-span-1 sm:col-span-2 text-gray-400 text-xs">₹{estimate.subtotalBeforeGst}</span>
+                    <span className="text-gray-500">GST (18%)</span>
+                    <span className="col-span-1 sm:col-span-2">₹{estimate.gst}</span>
+                  </>
+                )}
+              </div>
+              <div className="border-t border-brand/20 pt-2.5 flex items-center justify-between">
+                <span className="text-sm text-gray-600">Total estimated freight</span>
+                <span className="text-base font-bold text-brand">₹{estimate.total}</span>
+              </div>
+              {estimate.minFreightApplied && (
+                <p className="mt-1.5 text-xs text-amber-600">Min. freight per docket applied.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
     </div>
   );
 }

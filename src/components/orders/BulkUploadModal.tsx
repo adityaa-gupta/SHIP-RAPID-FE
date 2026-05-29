@@ -6,87 +6,129 @@ import { X, Upload, Download, CheckCircle, AlertCircle, FileSpreadsheet } from '
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listClients } from '@/services/clientService';
-import { bulkUploadOrders, adminBulkUploadOrders, type BulkUploadResult } from '@/services/orderService';
+import { bulkUploadOrders, adminBulkUploadOrders, type BulkUploadResult, type BulkCreatedEntry } from '@/services/orderService';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 
-// Column definitions (used for the column reference chips in the UI)
+// Column definitions — matches Order_Creation_Fields sheet exactly
 const COLUMNS = [
-  { key: 'recipient_name',  label: 'Recipient Name',   required: true  },
-  { key: 'recipient_phone', label: 'Phone',            required: true  },
-  { key: 'address_line1',   label: 'Address Line 1',   required: true  },
-  { key: 'address_line2',   label: 'Address Line 2',   required: false },
-  { key: 'city',            label: 'City',             required: true  },
-  { key: 'state',           label: 'State',            required: true  },
-  { key: 'pincode',         label: 'Pincode',          required: true  },
-  { key: 'weight_grams',    label: 'Weight (g)',       required: true  },
-  { key: 'order_type',      label: 'Order Type',       required: true  },
-  { key: 'order_amount',    label: 'Order Amount (₹)', required: true  },
-  { key: 'description',     label: 'Description',      required: false },
-  { key: 'cod_amount',      label: 'COD Amount (₹)',   required: false },
-  { key: 'notes',           label: 'Notes',            required: false },
+  // Metadata
+  { key: 'delivery_type',        label: 'Delivery Type',      required: true  },
+  { key: 'sku',                  label: 'SKU',                required: false },
+  { key: 'channel_name',         label: 'Channel Name',       required: false },
+  { key: 'shipment_type',        label: 'Shipment Type',      required: false },
+  // Pickup / consignor
+  { key: 'pickup_company_name',  label: 'Company Name',       required: false },
+  { key: 'pickup_phone',         label: 'Contact No.',        required: false },
+  { key: 'pickup_email',         label: 'Email ID',           required: false },
+  { key: 'pickup_line1',         label: 'Pickup Address',     required: true  },
+  { key: 'pickup_line2',         label: 'Pickup Addr. 2',     required: false },
+  { key: 'pickup_pincode',       label: 'Origin Pincode',     required: true  },
+  { key: 'pickup_city',          label: 'Origin City',        required: true  },
+  { key: 'pickup_state',         label: 'Origin State',       required: true  },
+  { key: 'pickup_country',       label: 'Origin Country',     required: false },
+  // Consignee / recipient
+  { key: 'recipient_name',       label: 'Consignee Name',     required: true  },
+  { key: 'recipient_phone',      label: 'Consignee Contact',  required: true  },
+  // Delivery address
+  { key: 'address_line1',        label: 'Delivery Address',   required: true  },
+  { key: 'address_line2',        label: 'Delivery Addr. 2',   required: false },
+  { key: 'pincode',              label: 'Dest. Zipcode',      required: true  },
+  { key: 'city',                 label: 'Dest. City',         required: true  },
+  { key: 'state',                label: 'Dest. State',        required: true  },
+  { key: 'country',              label: 'Dest. Country',      required: false },
+  // Package
+  { key: 'weight_grams',         label: 'Dead Wt (g)',        required: true  },
+  { key: 'length_cm',            label: 'Length (cm)',        required: false },
+  { key: 'width_cm',             label: 'Width (cm)',         required: false },
+  { key: 'height_cm',            label: 'Height (cm)',        required: false },
+  { key: 'no_of_boxes',          label: 'No. of Boxes',       required: false },
+  // Payment
+  { key: 'payment_mode',         label: 'Mode of Payment',    required: true  },
+  { key: 'product_value',        label: 'Product Value (₹)',  required: true  },
+  { key: 'cod_amount',           label: 'COD Value (₹)',      required: false },
+  // Product
+  { key: 'description',          label: 'Product Desc.',      required: false },
+  { key: 'description2',         label: 'Product Desc. 2',    required: false },
+  { key: 'hsn_code',             label: 'HSN Code',           required: false },
+  { key: 'product_category',     label: 'Product Category',   required: false },
+  { key: 'unit_of_product',      label: 'Unit of Product',    required: false },
+  // International
+  { key: 'csb_type',             label: 'CSB Type',           required: false },
 ];
 
 const HEADERS = COLUMNS.map((c) => c.key);
 
-// Three sample rows covering prepaid, COD, and a minimal order
+// Sample rows matching Order_Creation_Fields column format
 const SAMPLE_ROWS = [
   {
-    recipient_name:  'Rahul Sharma',
-    recipient_phone: '9876543210',
-    address_line1:   'Flat 4B, Sunflower Apartments',
-    address_line2:   'Near City Mall',
-    city:            'Bengaluru',
-    state:           'Karnataka',
-    pincode:         '560001',
-    weight_grams:    500,
-    order_type:      'prepaid',
-    order_amount:    1299,
-    description:     'Mobile phone',
-    cod_amount:      0,
-    notes:           'Handle with care',
+    delivery_type: 'b2b',
+    sku: 'MOB-001', channel_name: 'Shopify', shipment_type: 'forward',
+    pickup_company_name: 'ABC Traders', pickup_phone: '9988776655', pickup_email: 'dispatch@abctraders.com',
+    pickup_line1: '10, Warehouse Road', pickup_line2: 'Industrial Area',
+    pickup_pincode: '400001', pickup_city: 'Mumbai', pickup_state: 'Maharashtra', pickup_country: 'India',
+    recipient_name: 'Rahul Sharma', recipient_phone: '9876543210',
+    address_line1: 'Flat 4B, Sunflower Apartments', address_line2: 'Near City Mall',
+    pincode: '560001', city: 'Bengaluru', state: 'Karnataka', country: 'India',
+    weight_grams: 500, length_cm: 20, width_cm: 15, height_cm: 10, no_of_boxes: 1,
+    payment_mode: 'prepaid', product_value: 1299, cod_amount: 0,
+    description: 'Mobile phone', description2: '',
+    hsn_code: '8517', product_category: 'Electronics', unit_of_product: 1,
+    csb_type: '',
   },
   {
-    recipient_name:  'Priya Gupta',
-    recipient_phone: '9123456789',
-    address_line1:   '12, Lajpat Nagar Market',
-    address_line2:   'Block C, 2nd Floor',
-    city:            'New Delhi',
-    state:           'Delhi',
-    pincode:         '110024',
-    weight_grams:    1200,
-    order_type:      'cod',
-    order_amount:    850,
-    description:     'Clothing',
-    cod_amount:      850,
-    notes:           '',
-  },
-  {
-    recipient_name:  'Amit Verma',
-    recipient_phone: '8765432109',
-    address_line1:   '7, Saraswati Nagar',
-    address_line2:   '',
-    city:            'Jaipur',
-    state:           'Rajasthan',
-    pincode:         '302001',
-    weight_grams:    300,
-    order_type:      'prepaid',
-    order_amount:    499,
-    description:     'Books',
-    cod_amount:      0,
-    notes:           'Leave at door if not home',
+    delivery_type: 'b2c',
+    sku: 'CLT-202', channel_name: 'Manual', shipment_type: 'forward',
+    pickup_company_name: 'XYZ Fashion', pickup_phone: '9911223344', pickup_email: '',
+    pickup_line1: '5, Andheri East', pickup_line2: '',
+    pickup_pincode: '400069', pickup_city: 'Mumbai', pickup_state: 'Maharashtra', pickup_country: 'India',
+    recipient_name: 'Priya Gupta', recipient_phone: '9123456789',
+    address_line1: '12, Lajpat Nagar Market', address_line2: 'Block C, 2nd Floor',
+    pincode: '110024', city: 'New Delhi', state: 'Delhi', country: 'India',
+    weight_grams: 1200, length_cm: 0, width_cm: 0, height_cm: 0, no_of_boxes: 2,
+    payment_mode: 'cod', product_value: 850, cod_amount: 850,
+    description: 'Clothing', description2: '',
+    hsn_code: '6204', product_category: 'Apparel', unit_of_product: 3,
+    csb_type: '',
   },
 ];
 
 function downloadSample() {
   const ws = XLSX.utils.json_to_sheet(SAMPLE_ROWS, { header: HEADERS });
-
-  // Set column widths
   ws['!cols'] = HEADERS.map(() => ({ wch: 22 }));
-
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Orders');
   XLSX.writeFile(wb, 'bulk_orders_sample.xlsx');
+}
+
+const INVOICE_HEADERS = [
+  'Row #', 'Order Number', 'Recipient Name', 'Delivery Pincode',
+  'Delivery City', 'Delivery State', 'Delivery Type', 'Payment Mode',
+  'COD Amount (₹)', 'Weight (g)', 'Origin Zone', 'Dest Zone', 'Estimated Freight (₹)',
+];
+
+function downloadInvoice(entries: BulkCreatedEntry[]) {
+  const rows = entries.map((e) => ({
+    'Row #':                  e.row,
+    'Order Number':           e.orderNumber,
+    'Recipient Name':         e.recipientName,
+    'Delivery Pincode':       e.deliveryPincode,
+    'Delivery City':          e.deliveryCity,
+    'Delivery State':         e.deliveryState,
+    'Delivery Type':          e.deliveryType.toUpperCase(),
+    'Payment Mode':           e.paymentMode === 'cod' ? 'COD' : 'Prepaid',
+    'COD Amount (₹)':         e.codAmount,
+    'Weight (g)':             e.weightGrams,
+    'Origin Zone':            e.originZone ?? '—',
+    'Dest Zone':              e.destZone ?? '—',
+    'Estimated Freight (₹)':  e.estimatedFreight ?? 'N/A',
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows, { header: INVOICE_HEADERS });
+  ws['!cols'] = INVOICE_HEADERS.map((h) => ({ wch: Math.max(h.length + 2, 18) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Freight Invoice');
+  XLSX.writeFile(wb, `bulk_freight_invoice_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 interface Props {
@@ -273,21 +315,61 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
           {/* Results */}
           {result && (
             <div className="space-y-3">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1.5 text-sm text-green-700">
-                  <CheckCircle size={16} />
-                  <span><span className="font-semibold">{result.successCount}</span> created</span>
-                </div>
-                {result.failedCount > 0 && (
-                  <div className="flex items-center gap-1.5 text-sm text-red-600">
-                    <AlertCircle size={16} />
-                    <span><span className="font-semibold">{result.failedCount}</span> failed</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5 text-sm text-green-700">
+                    <CheckCircle size={16} />
+                    <span><span className="font-semibold">{result.successCount}</span> created</span>
                   </div>
+                  {result.failedCount > 0 && (
+                    <div className="flex items-center gap-1.5 text-sm text-red-600">
+                      <AlertCircle size={16} />
+                      <span><span className="font-semibold">{result.failedCount}</span> failed</span>
+                    </div>
+                  )}
+                </div>
+                {result.successCount > 0 && (
+                  <button
+                    onClick={() => downloadInvoice(result.created)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-green-700 bg-white border border-green-200 rounded-lg hover:bg-green-50 transition-colors"
+                  >
+                    <Download size={13} />
+                    Freight Invoice
+                  </button>
                 )}
               </div>
 
+              {result.successCount > 0 && (
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50">
+                  <table className="w-full text-xs">
+                    <thead className="sticky top-0 bg-gray-100">
+                      <tr className="border-b border-gray-200 text-left">
+                        <th className="px-3 py-2 font-medium text-gray-600">Order #</th>
+                        <th className="px-3 py-2 font-medium text-gray-600">Recipient</th>
+                        <th className="px-3 py-2 font-medium text-gray-600">Route</th>
+                        <th className="px-3 py-2 font-medium text-gray-600 text-right">Freight (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {result.created.map((e) => (
+                        <tr key={e.orderNumber} className="border-b border-gray-100">
+                          <td className="px-3 py-2 font-medium text-gray-800">{e.orderNumber}</td>
+                          <td className="px-3 py-2 text-gray-600">{e.recipientName}</td>
+                          <td className="px-3 py-2 text-gray-500">
+                            {e.originZone && e.destZone ? `${e.originZone} → ${e.destZone}` : `${e.deliveryCity}, ${e.deliveryState}`}
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold text-gray-800">
+                            {e.estimatedFreight != null ? `₹${e.estimatedFreight.toLocaleString('en-IN')}` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               {result.failed.length > 0 && (
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-red-100 bg-red-50">
+                <div className="max-h-36 overflow-y-auto rounded-lg border border-red-100 bg-red-50">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-red-100 text-left">

@@ -29,6 +29,11 @@ export async function updateDeliveryType(clientId: string, deliveryType: 'manual
   return res.data.data.client;
 }
 
+export async function assignRateCard(clientId: string, deliveryType: string, rateCardId: string | null): Promise<Client> {
+  const res = await apiClient.patch(API_ENDPOINTS.ADMIN_CLIENTS.ASSIGN_RATE_CARD(clientId), { deliveryType, rateCardId });
+  return res.data.data.client;
+}
+
 
 export async function resendInvite(clientId: string): Promise<void> {
   await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.RESEND_INVITE(clientId));

@@ -9,6 +9,7 @@ import {
   Users,
   Truck,
   CreditCard,
+  Layers,
   LogOut,
   Menu,
   X,
@@ -20,19 +21,21 @@ import { ROUTES } from '@/constants/routes';
 import { Logo } from '@/components/shared/Logo';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', href: ROUTES.ADMIN_DASHBOARD, icon: LayoutDashboard, exact: true },
-  { label: 'Orders', href: ROUTES.ADMIN_ORDERS, icon: Package },
-  { label: 'End-Clients', href: ROUTES.ADMIN_END_CLIENTS, icon: Users },
+  { label: 'Dashboard',       href: ROUTES.ADMIN_DASHBOARD,       icon: LayoutDashboard, exact: true },
+  { label: 'Orders',          href: ROUTES.ADMIN_ORDERS,          icon: Package },
+  { label: 'End-Clients',     href: ROUTES.ADMIN_END_CLIENTS,     icon: Users },
   { label: 'Delivery Partners', href: ROUTES.ADMIN_DELIVERY_PARTNERS, icon: Truck },
-  { label: 'Rate Cards', href: ROUTES.ADMIN_RATE_CARDS, icon: CreditCard },
+  { label: 'Delivery Types',  href: ROUTES.ADMIN_DELIVERY_TYPES,  icon: Layers },
+  { label: 'Rate Cards',      href: ROUTES.ADMIN_RATE_CARDS,      icon: CreditCard },
 ];
 
 const PAGE_LABELS: Record<string, string> = {
-  [ROUTES.ADMIN_DASHBOARD]: 'Dashboard',
-  [ROUTES.ADMIN_ORDERS]: 'Orders',
-  [ROUTES.ADMIN_END_CLIENTS]: 'End-Clients',
+  [ROUTES.ADMIN_DASHBOARD]:       'Dashboard',
+  [ROUTES.ADMIN_ORDERS]:          'Orders',
+  [ROUTES.ADMIN_END_CLIENTS]:     'End-Clients',
   [ROUTES.ADMIN_DELIVERY_PARTNERS]: 'Delivery Partners',
-  [ROUTES.ADMIN_RATE_CARDS]: 'Rate Cards',
+  [ROUTES.ADMIN_DELIVERY_TYPES]:  'Delivery Types',
+  [ROUTES.ADMIN_RATE_CARDS]:      'Rate Cards',
 };
 
 function NavLink({

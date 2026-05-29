@@ -6,7 +6,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, ExternalLink, Download, X, FileText, CheckCircle2, XCircle, Clock, Send, History } from 'lucide-react';
 import { kycService } from '@/services/kycService';
-import { getClient, updateDeliveryType } from '@/services/clientService';
+import { getClient, updateDeliveryType, assignRateCard } from '@/services/clientService';
+import { rateCardService } from '@/services/rateCardService';
+import { DELIVERY_TYPES, DELIVERY_TYPE_LABELS } from '@/types/rateCard';
 import { listClientAuditLogs } from '@/services/auditLogService';
 import { extractApiError } from '@/utils/apiError';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -120,6 +122,11 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     queryFn: () => getClient(id),
   });
 
+  const { data: rateCards = [] } = useQuery({
+    queryKey: ['rate-cards'],
+    queryFn: () => rateCardService.list(),
+  });
+
   const { data: kyc, isLoading: kycLoading } = useQuery({
     queryKey: ['kyc-by-client', id],
     queryFn: () => kycService.getKycByClientId(id),
@@ -139,6 +146,17 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     mutationFn: (deliveryType: 'manual' | 'auto') => updateDeliveryType(id, deliveryType),
     onSuccess: () => {
       toast.success('Delivery type updated.');
+      queryClient.invalidateQueries({ queryKey: ['admin-client', id] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+    onError: (err) => toast.error(extractApiError(err)),
+  });
+
+  const { mutate: changeRateCard, isPending: changingRateCard, variables: changingVars } = useMutation({
+    mutationFn: ({ deliveryType, rateCardId }: { deliveryType: string; rateCardId: string | null }) =>
+      assignRateCard(id, deliveryType, rateCardId),
+    onSuccess: () => {
+      toast.success('Rate card updated.');
       queryClient.invalidateQueries({ queryKey: ['admin-client', id] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
     },
@@ -246,6 +264,35 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
               </button>
             ))}
             {changingDelivery && <span className="text-xs text-gray-400">Saving…</span>}
+          </div>
+        </div>
+
+        {/* Rate card assignments — one per delivery type */}
+        <div className="border-t border-gray-50 pt-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Rate Card Assignments</p>
+          <div className="space-y-2">
+            {DELIVERY_TYPES.map((dt) => {
+              const assigned = client.rateCardAssignments?.[dt] ?? '';
+              const isSaving = changingRateCard && changingVars?.deliveryType === dt;
+              const options = rateCards.filter((rc) => rc.rateCardType === dt);
+              return (
+                <div key={dt} className="flex items-center gap-3">
+                  <span className="text-xs text-gray-600 w-40 shrink-0">{DELIVERY_TYPE_LABELS[dt]}</span>
+                  <select
+                    disabled={changingRateCard}
+                    value={assigned}
+                    onChange={(e) => changeRateCard({ deliveryType: dt, rateCardId: e.target.value || null })}
+                    className="flex-1 max-w-xs px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
+                  >
+                    <option value="">Default</option>
+                    {options.map((rc) => (
+                      <option key={rc.id} value={rc.id}>{rc.name}</option>
+                    ))}
+                  </select>
+                  {isSaving && <span className="text-xs text-gray-400">Saving…</span>}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

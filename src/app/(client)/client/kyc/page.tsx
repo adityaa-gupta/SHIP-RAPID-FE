@@ -23,6 +23,7 @@ import { extractApiError } from "@/utils/apiError";
 import { ROUTES } from "@/constants/routes";
 import {
   REQUIRED_DOCS,
+  OPTIONAL_DOCS,
   DOC_LABELS,
   BUSINESS_TYPE_LABELS,
   type BusinessType,
@@ -115,12 +116,14 @@ function DocSlot({
   existingDoc,
   onFileChange,
   selectedFile,
+  optional = false,
 }: {
   docType: string;
   label: string;
   existingDoc?: { originalName: string; filePath: string };
   onFileChange: (type: string, file: File | null) => void;
   selectedFile: File | null;
+  optional?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const displayName = selectedFile
@@ -130,9 +133,11 @@ function DocSlot({
       : null;
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
+    <div className={`rounded-lg border p-3 space-y-2 ${optional ? 'border-dashed border-gray-200 bg-white' : 'border-gray-200 bg-gray-50'}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-gray-700">{label} *</span>
+        <span className="text-xs font-medium text-gray-700">
+          {label}{optional ? <span className="ml-1 text-gray-400">(optional)</span> : <span className="ml-0.5 text-red-500"> *</span>}
+        </span>
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -318,6 +323,7 @@ export default function KycPage() {
 
   const businessType = watch("businessType") as BusinessType;
   const requiredDocTypes = REQUIRED_DOCS[businessType] ?? [];
+  const optionalDocTypes = OPTIONAL_DOCS[businessType] ?? [];
 
   const handleDocFile = (type: string, file: File | null) => {
     setDocFiles((prev) => ({ ...prev, [type]: file }));
@@ -720,8 +726,7 @@ export default function KycPage() {
                 {...register("gstin")}
               />
               {(businessType === "domestic_company" ||
-                businessType === "international_company" ||
-                businessType === "international_individual") && (
+                businessType === "international_company") && (
                 <Input
                   label="TAN"
                   placeholder="TAN number"
@@ -783,6 +788,22 @@ export default function KycPage() {
                   onFileChange={handleDocFile}
                 />
               ))}
+              {optionalDocTypes.length > 0 && (
+                <div className="pt-1">
+                  <p className="text-xs text-gray-400 mb-2">Upload whichever applies:</p>
+                  {optionalDocTypes.map((type) => (
+                    <DocSlot
+                      key={type}
+                      docType={type}
+                      label={DOC_LABELS[type] || type}
+                      existingDoc={kyc?.documents.find((d) => d.type === type)}
+                      selectedFile={docFiles[type] ?? null}
+                      onFileChange={handleDocFile}
+                      optional
+                    />
+                  ))}
+                </div>
+              )}
               {extraDocs.map((doc) => (
                 <div
                   key={doc.id}
