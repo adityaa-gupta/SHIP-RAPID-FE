@@ -34,7 +34,7 @@ export default function RateCardsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Rate Cards</h1>
           <p className="mt-1 text-sm text-gray-500">Manage B2B pricing — zone matrix and surcharges.</p>
@@ -46,7 +46,7 @@ export default function RateCardsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-44 bg-gray-100 rounded-xl animate-pulse" />
           ))}
@@ -61,7 +61,7 @@ export default function RateCardsPage() {
           <Button onClick={() => router.push(ROUTES.ADMIN_RATE_CARDS_NEW)}>Create Rate Card</Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {cards.map((card) => (
             <div key={card.id} className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">

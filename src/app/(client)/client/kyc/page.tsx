@@ -544,7 +544,7 @@ export default function KycPage() {
           className="space-y-4"
         >
           {/* 3-column grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
             {/* ── Col 1: Contact Info ── */}
             <Section title="Contact Info">
               <ReadOnlyField

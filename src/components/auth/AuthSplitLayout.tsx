@@ -70,7 +70,7 @@ export function AuthSplitLayout({
       </div>
 
       {/* ── Right form panel ── */}
-      <div className="flex-1 bg-white flex flex-col items-center justify-center px-6 sm:px-12 py-12">
+      <div className="flex-1 bg-white flex flex-col items-center justify-center px-4 sm:px-8 lg:px-12 py-12">
         {/* Mobile logo */}
         <div
           className="mb-10 lg:hidden"

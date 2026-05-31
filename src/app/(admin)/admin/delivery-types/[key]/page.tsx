@@ -34,7 +34,7 @@ function ConfigTab({ dt }: { dt: DeliveryTypeRecord }) {
   });
 
   return (
-    <div className="max-w-md space-y-6">
+    <div className="w-full max-w-md space-y-6">
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
         <h3 className="text-sm font-semibold text-gray-700">Weight Limits</h3>
 
@@ -411,7 +411,7 @@ function DeliveryCodesTab({ dt }: { dt: DeliveryTypeRecord }) {
       )}
 
       {/* Toolbar */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
@@ -419,7 +419,7 @@ function DeliveryCodesTab({ dt }: { dt: DeliveryTypeRecord }) {
             value={search}
             onChange={e => handleSearch(e.target.value)}
             placeholder="Search pincode, city, state…"
-            className="pl-9 pr-3 h-9 w-64 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            className="pl-9 pr-3 h-9 w-full sm:w-64 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
 

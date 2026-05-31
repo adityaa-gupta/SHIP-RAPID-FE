@@ -53,9 +53,9 @@ export function PlaceOrderModal({ preselectedClientId, preselectedClientName, pr
   const showWizard = selectedClientId !== '' && !kycBlocked;
 
   return (
-    <div className="fixed inset-0 z-50 flex">
-      <div className="flex-1 bg-black/40" onClick={onClose} />
-      <div className="w-full max-w-lg bg-white shadow-xl flex flex-col h-full">
+    <div className="fixed inset-0 z-50">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="absolute right-0 inset-y-0 w-full max-w-lg bg-white shadow-xl flex flex-col h-full">
 
         {/* When no client selected yet (non-preselected) or KYC blocked — show picker */}
         {(!showWizard) && (

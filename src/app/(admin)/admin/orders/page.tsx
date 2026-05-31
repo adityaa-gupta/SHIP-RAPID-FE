@@ -138,12 +138,12 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Orders</h1>
           <p className="mt-1 text-sm text-gray-500">All shipment orders across clients.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={handleExport} disabled={exporting} className="flex items-center gap-2">
             <Download size={15} />
             {exporting ? 'Exporting…' : 'Export CSV'}

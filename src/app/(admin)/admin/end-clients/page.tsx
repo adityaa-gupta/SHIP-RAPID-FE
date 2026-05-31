@@ -236,14 +236,14 @@ export default function AdminEndClientsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">End-Clients</h1>
           <p className="mt-1 text-sm text-gray-500">
             Invite and manage end-clients, review KYC submissions.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={handleExport}
             disabled={exporting}
@@ -311,7 +311,7 @@ export default function AdminEndClientsPage() {
         </div>
 
         {/* Search */}
-        <form onSubmit={handleSearch} className="flex gap-2 max-w-sm flex-1">
+        <form onSubmit={handleSearch} className="flex gap-2 w-full sm:max-w-sm flex-1">
         <div className="flex-1 relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input

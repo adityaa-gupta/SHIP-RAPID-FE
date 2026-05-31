@@ -147,9 +147,9 @@ export default function ClientOrdersPage() {
 
       {/* Create Order Slide-in Panel (wizard) */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex">
-          <div className="flex-1 bg-black/40" onClick={() => setShowForm(false)} />
-          <div className="w-full max-w-lg bg-white shadow-xl flex flex-col h-full">
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowForm(false)} />
+          <div className="absolute right-0 inset-y-0 w-full max-w-lg bg-white shadow-xl flex flex-col">
             <OrderWizard
               mode="client"
               onSubmit={(data) => mutation.mutate(data)}
