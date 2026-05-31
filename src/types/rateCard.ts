@@ -59,6 +59,7 @@ export interface RateCard {
   demurragePerKg?: number;
   demurrageMin?: number;
 
+  isDefault?: boolean;
   courierId?: string | null;
   endClientId?: string | null;
   createdAt: string;

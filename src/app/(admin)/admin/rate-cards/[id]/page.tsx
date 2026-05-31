@@ -17,7 +17,7 @@ export default function EditRateCardPage({ params }: { params: Promise<{ id: str
   });
 
   useEffect(() => {
-    if (card && !card.courierId && !card.endClientId) {
+    if (card && card.isDefault === true) {
       router.replace(ROUTES.ADMIN_RATE_CARDS);
     }
   }, [card, router]);
@@ -30,7 +30,7 @@ export default function EditRateCardPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  if (!card || (!card.courierId && !card.endClientId)) return null;
+  if (!card || (card.isDefault === true)) return null;
 
   return <RateCardForm key={card.id + '-' + card.updatedAt} existing={card} />;
 }

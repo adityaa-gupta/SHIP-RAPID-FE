@@ -97,7 +97,7 @@ export default function RateCardsPage() {
               </p>
 
               <div className="flex gap-2 pt-1 border-t border-gray-100">
-                {!card.courierId && !card.endClientId ? (
+                {card.isDefault === true ? (
                   <div className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-gray-400">
                     <Lock size={13} /> Default — read only
                   </div>
