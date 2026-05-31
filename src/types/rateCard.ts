@@ -66,7 +66,7 @@ export interface RateCard {
   updatedAt: string;
 }
 
-export type RateCardFormData = Omit<RateCard, 'id' | 'createdAt' | 'updatedAt'>;
+export type RateCardFormData = Omit<RateCard, 'id' | 'isDefault' | 'createdAt' | 'updatedAt'>;
 
 // Default B2B values from the client Rate Card Calculator B2B sheet
 export const DEFAULT_ZONE_MATRIX: Record<B2bZone, Record<B2bZone, number>> = {
