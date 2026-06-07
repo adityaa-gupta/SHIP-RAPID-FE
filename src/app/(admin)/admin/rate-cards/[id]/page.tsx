@@ -1,26 +1,17 @@
 'use client';
 
-import { use, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { rateCardService } from '@/services/rateCardService';
 import { RateCardForm } from '@/components/rateCards/RateCardForm';
-import { ROUTES } from '@/constants/routes';
 
 export default function EditRateCardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
 
   const { data: card, isLoading } = useQuery({
     queryKey: ['rate-card', id],
     queryFn:  () => rateCardService.getById(id),
   });
-
-  useEffect(() => {
-    if (card && card.isDefault === true) {
-      router.replace(ROUTES.ADMIN_RATE_CARDS);
-    }
-  }, [card, router]);
 
   if (isLoading) {
     return (
@@ -30,7 +21,7 @@ export default function EditRateCardPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  if (!card || (card.isDefault === true)) return null;
+  if (!card) return null;
 
   return <RateCardForm key={card.id + '-' + card.updatedAt} existing={card} />;
 }

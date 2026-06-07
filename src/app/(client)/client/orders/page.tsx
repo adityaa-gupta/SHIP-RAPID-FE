@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
+import { ROUTES } from '@/constants/routes';
 import { Plus, Upload, X, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { createOrder, listMyOrders } from '@/services/orderService';
@@ -37,6 +39,7 @@ function formatDate(iso: string) {
 }
 
 export default function ClientOrdersPage() {
+  const router = useRouter();
   const [page, setPage]                   = useState(1);
   const [showForm, setShowForm]           = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -282,7 +285,11 @@ export default function ClientOrdersPage() {
                 </tr>
               )}
               {!isLoading && data?.data.map((order) => (
-                <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <tr
+                  key={order.id}
+                  onClick={() => router.push(ROUTES.CLIENT_ORDER_DETAIL(order.id))}
+                  className="border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
                   <td className="px-5 py-4 font-medium text-gray-900">{order.orderNumber}</td>
                   <td className="px-5 py-4 text-gray-700">
                     <div>{order.recipient.name}</div>

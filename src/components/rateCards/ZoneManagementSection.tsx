@@ -22,9 +22,10 @@ interface ZoneFormState {
   states:        string[];
   cityOverrides: string[];
   surcharge:     boolean;
+  greenTax:      boolean;
 }
 
-const EMPTY_FORM: ZoneFormState = { name: '', label: '', states: [], cityOverrides: [], surcharge: false };
+const EMPTY_FORM: ZoneFormState = { name: '', label: '', states: [], cityOverrides: [], surcharge: false, greenTax: false };
 
 function useStates() {
   return useQuery({
@@ -232,6 +233,16 @@ function ZoneForm({
         <span className="text-sm text-gray-700">HP / J&K / NE Surcharge applies for deliveries in this zone</span>
       </label>
 
+      <label className="flex items-center gap-2 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={form.greenTax}
+          onChange={e => setForm(f => ({ ...f, greenTax: e.target.checked }))}
+          className="w-4 h-4 accent-brand"
+        />
+        <span className="text-sm text-gray-700">Green Tax applies when this zone is origin or destination</span>
+      </label>
+
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
@@ -353,7 +364,7 @@ export function ZoneManagementSection({ cardId, zones, onZonesChange }: Props) {
           <div key={zone.name}>
             {editingZone === zone.name ? (
               <ZoneForm
-                initial={{ name: zone.name, label: zone.label, states: zone.states, cityOverrides: zone.cityOverrides, surcharge: zone.surcharge }}
+                initial={{ name: zone.name, label: zone.label, states: zone.states, cityOverrides: zone.cityOverrides, surcharge: zone.surcharge, greenTax: zone.greenTax ?? false }}
                 states={allStates}
                 onSave={(data) => updateMutation.mutate({ zoneName: zone.name, data })}
                 onCancel={() => setEditingZone(null)}
@@ -368,6 +379,11 @@ export function ZoneManagementSection({ cardId, zones, onZonesChange }: Props) {
                     {zone.surcharge && (
                       <span className="flex items-center gap-0.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
                         <Shield size={10} /> Surcharge
+                      </span>
+                    )}
+                    {zone.greenTax && (
+                      <span className="flex items-center gap-0.5 text-xs text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full">
+                        Green Tax
                       </span>
                     )}
                   </div>

@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
     CREATE:               "/api/v1/orders",
     LIST:                 "/api/v1/orders",
     DETAIL:               (id: string) => `/api/v1/orders/${id}`,
+    TRACK:                (orderNumber: string) => `/api/v1/orders/track/${encodeURIComponent(orderNumber)}`,
     BULK_UPLOAD:          "/api/v1/orders/bulk",
     ESTIMATE_RATE:        "/api/v1/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/orders/serviceable-pincodes",
@@ -39,6 +40,7 @@ export const API_ENDPOINTS = {
     BULK_UPLOAD:          "/api/v1/admin/orders/bulk",
     ESTIMATE_RATE:        "/api/v1/admin/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/admin/orders/serviceable-pincodes",
+    UPDATE_STATUS:        (id: string) => `/api/v1/admin/orders/${id}/status`,
   },
   ADMIN_REPORTS: {
     SUMMARY:                     '/api/v1/admin/reports/summary',

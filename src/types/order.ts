@@ -1,6 +1,24 @@
 import { z } from 'zod';
 import { DELIVERY_TYPES } from '@/types/rateCard';
 
+export type OrderStatus =
+  | 'created' | 'manifested' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered'
+  | 'rto_initiated' | 'rto_in_transit' | 'rto_delivered'
+  | 'cancelled' | 'lost' | 'exception';
+
+export type TrackingSource = 'system' | 'partner_sync' | 'admin' | 'webhook';
+
+export interface OrderTrackingEvent {
+  id:            string;
+  orderId:       string;
+  status:        OrderStatus;
+  partnerStatus: string | null;
+  source:        TrackingSource;
+  changedBy:     { id: string; name: string | null; email: string } | null;
+  note:          string | null;
+  createdAt:     string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -59,6 +77,10 @@ export interface Order {
   csbType?: 'CSB-4' | 'CSB-5' | null;
   commercialShipment?: boolean | null;
 
+  estimatedFreight?: number | null;
+  originZone?: string | null;
+  destZone?: string | null;
+
   placedByAdmin: boolean;
   notes?: string | null;
   client?: { name: string | null; email: string };
@@ -87,10 +109,10 @@ const pickupSchema = z.object({
 });
 
 const dimensionsSchema = z.object({
-  length: z.number().min(0).optional(),
-  width:  z.number().min(0).optional(),
-  height: z.number().min(0).optional(),
-}).optional();
+  length: z.number({ error: 'Length is required' }).positive('Length must be > 0'),
+  width:  z.number({ error: 'Width is required' }).positive('Width must be > 0'),
+  height: z.number({ error: 'Height is required' }).positive('Height must be > 0'),
+});
 
 export const createOrderSchema = z.object({
   orderType: z.enum(DELIVERY_TYPES, { error: 'Delivery type is required' }),
@@ -116,6 +138,7 @@ export const createOrderSchema = z.object({
   sku:          z.string().optional(),
   channelName:  z.string().optional(),
   shipmentType: z.enum(['forward', 'reverse']).default('forward'),
+  qcRequired:   z.boolean().optional().default(false),
   noOfBoxes:    z.number().int().min(1).default(1),
 
   hsnCode:         z.string().optional(),

@@ -18,6 +18,7 @@ export interface RateCardZone {
   states:        string[];
   cityOverrides: string[];
   surcharge:     boolean;
+  greenTax?:     boolean;
 }
 
 export interface RateCard {
@@ -59,6 +60,8 @@ export interface RateCard {
   demurragePerKg?: number;
   demurrageMin?: number;
 
+  rvpBaseFee?: number;
+  qcChargeFlat?: number;
   isDefault?: boolean;
   courierId?: string | null;
   endClientId?: string | null;

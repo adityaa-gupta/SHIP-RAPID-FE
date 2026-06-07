@@ -9,6 +9,7 @@ export const ROUTES = {
   // Admin panel
   ADMIN_DASHBOARD: '/admin',
   ADMIN_ORDERS: '/admin/orders',
+  ADMIN_ORDER_DETAIL: (id: string) => `/admin/orders/${id}`,
   ADMIN_END_CLIENTS: '/admin/end-clients',
   ADMIN_END_CLIENT_DETAIL: (id: string) => `/admin/end-clients/${id}`,
   ADMIN_DELIVERY_PARTNERS: '/admin/delivery-partners',
@@ -24,6 +25,7 @@ export const ROUTES = {
   // End-Client panel
   CLIENT_DASHBOARD: '/client',
   CLIENT_ORDERS: '/client/orders',
+  CLIENT_ORDER_DETAIL: (id: string) => `/client/orders/${id}`,
   CLIENT_TRACK: '/client/track',
   CLIENT_PROFILE: '/client/profile',
   CLIENT_SETTINGS: '/client/settings',

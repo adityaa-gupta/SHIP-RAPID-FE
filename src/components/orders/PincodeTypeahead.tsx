@@ -1,8 +1,9 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Mail } from 'lucide-react';
 import { searchServiceablePincodes, type ServiceablePincode } from '@/services/orderService';
+import { SUPPORT_EMAIL } from '@/constants/support';
 
 interface Props {
   deliveryTypeKey: string;
@@ -207,18 +208,28 @@ export function PincodeTypeahead({
       {/* Sub-messages */}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       {!error && showX && paymentBlocked && (
-        <p className="mt-1 text-xs text-red-500">
-          {paymentMode === 'prepaid' ? 'Prepaid' : 'COD'} not available at this pincode.
-        </p>
+        <div className="mt-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700">
+          <p className="font-medium">{paymentMode === 'prepaid' ? 'Prepaid' : 'COD'} not available at this pincode.</p>
+          <p className="mt-0.5 flex items-center gap-1 text-red-600">
+            <Mail size={11} />
+            Need help? Contact us at <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-medium">{SUPPORT_EMAIL}</a>
+          </p>
+        </div>
       )}
       {!error && showX && notServiceable && (
-        <p className="mt-1 text-xs text-red-500">
-          {context === 'pickup'
-            ? 'Pickup not available at this pincode.'
-            : context === 'delivery'
-            ? 'Delivery not available at this pincode.'
-            : `We don’t service this pincode for ${deliveryTypeKey.toUpperCase()}.`}
-        </p>
+        <div className="mt-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700">
+          <p className="font-medium">
+            {context === 'pickup'
+              ? 'Pickup not available at this pincode.'
+              : context === 'delivery'
+              ? 'Delivery not available at this pincode.'
+              : `We don’t service this pincode for ${deliveryTypeKey.toUpperCase()}.`}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1 text-red-600">
+            <Mail size={11} />
+            Need help? Contact us at <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-medium">{SUPPORT_EMAIL}</a>
+          </p>
+        </div>
       )}
       {!error && showCheck && selected && (
         <p className="mt-1 text-xs text-green-600">{selected.city}, {selected.state}</p>

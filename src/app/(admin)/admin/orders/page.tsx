@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { ROUTES } from '@/constants/routes';
 import { Plus, Upload, Download, ChevronLeft, ChevronRight, Package, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminListOrders } from '@/services/orderService';
@@ -46,6 +48,7 @@ const SOURCE_OPTIONS: MultiSelectOption[] = [
 ];
 
 export default function AdminOrdersPage() {
+  const router = useRouter();
   const [page, setPage]                     = useState(1);
   const [statusFilter, setStatusFilter]     = useState('');
   const [paymentModes, setPaymentModes]     = useState<string[]>([]);
@@ -300,7 +303,11 @@ export default function AdminOrdersPage() {
                 </tr>
               )}
               {!isLoading && data?.data.map((order) => (
-                <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <tr
+                  key={order.id}
+                  onClick={() => router.push(ROUTES.ADMIN_ORDER_DETAIL(order.id))}
+                  className="border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
                   <td className="px-5 py-4 font-medium text-gray-900">{order.orderNumber}</td>
                   <td className="px-5 py-4 text-gray-600">
                     <div>{order.client?.name ?? '—'}</div>

@@ -354,7 +354,7 @@ export function RateCardForm({ existing }: Props) {
       ) : (
         <Section
           title="Zone Matrix — Base Rate (₹/kg)"
-          subtitle="Rows = Origin zone, Columns = Destination zone. Add zone definitions above first."
+          subtitle="Columns = Origin (Pickup), Rows = Destination (Delivery). Add zone definitions above first."
         >
           {zoneNames.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-6">No zones defined yet. Add zones above to build the matrix.</p>
@@ -363,8 +363,8 @@ export function RateCardForm({ existing }: Props) {
               <table className="min-w-full text-xs">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="sticky left-0 bg-gray-50 px-3 py-2 text-left font-semibold text-gray-600 border-r border-gray-200 min-w-[80px]">
-                      From ↓ / To →
+                    <th className="sticky left-0 bg-gray-50 px-3 py-2 text-left font-semibold text-gray-600 border-r border-gray-200 min-w-[110px]">
+                      Dest ↓ / Origin →
                     </th>
                     {zoneNames.map((z) => (
                       <th key={z} className="px-2 py-2 text-center font-semibold text-gray-600 min-w-[64px]">{z}</th>
@@ -372,13 +372,13 @@ export function RateCardForm({ existing }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {zoneNames.map((origin, ri) => (
-                    <tr key={origin} className={ri % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
+                  {zoneNames.map((dest, ri) => (
+                    <tr key={dest} className={ri % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
                       <td className="sticky left-0 bg-inherit px-3 py-1.5 font-semibold text-gray-700 border-r border-gray-200 border-b border-gray-100">
-                        {origin}
+                        {dest}
                       </td>
-                      {zoneNames.map((dest) => (
-                        <td key={dest} className="px-1 py-1 border-b border-gray-100">
+                      {zoneNames.map((origin) => (
+                        <td key={origin} className="px-1 py-1 border-b border-gray-100">
                           <input
                             type="number"
                             step="0.5"

@@ -274,7 +274,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             {DELIVERY_TYPES.map((dt) => {
               const assigned = client.rateCardAssignments?.[dt] ?? '';
               const isSaving = changingRateCard && changingVars?.deliveryType === dt;
-              const options = rateCards.filter((rc) => rc.rateCardType === dt);
+              const options = rateCards.filter((rc) => rc.rateCardType === dt && !rc.isDefault);
               return (
                 <div key={dt} className="flex items-center gap-3">
                   <span className="text-xs text-gray-600 w-40 shrink-0">{DELIVERY_TYPE_LABELS[dt]}</span>

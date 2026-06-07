@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { type UseFormReturn, type FieldValues } from 'react-hook-form';
 import { Loader2, ChevronDown, ChevronUp, Package } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
-import { usePincodeAutofill } from '@/hooks/usePincodeAutofill';
 import { estimateRate, type FreightBreakdown } from '@/services/orderService';
 import { PincodeTypeahead } from './PincodeTypeahead';
 
@@ -24,14 +23,18 @@ export function OrderFormFields({
   paymentMode,
   onServiceabilityChange,
 }: Props) {
-  const { register, watch, setValue, formState: { errors } } = form;
+  const { register, watch, setValue, getValues, formState: { errors } } = form;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const e = errors as any;
 
   const shipmentType = watch('shipmentType') as 'forward' | 'reverse' | undefined;
+  const qcRequired   = watch('qcRequired') as boolean | undefined;
+  const orderAmount  = watch('orderAmount') as number | undefined;
+  const codAmount    = watch('codAmount') as number | undefined;
   const [showOptional, setShowOptional] = useState(false);
 
-  // Delivery pincode serviceability state
+  // Pincode serviceability state (both pickup and delivery)
+  const [pickupServiceable,   setPickupServiceable]   = useState(false);
   const [deliveryServiceable, setDeliveryServiceable] = useState(false);
 
   // Freight estimate state
@@ -39,28 +42,29 @@ export function OrderFormFields({
   const [estimating, setEstimating] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { loading: pickupLoading } = usePincodeAutofill(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    form as any,
-    'pickup.pincode',
-    'pickup.city',
-    'pickup.state',
-  );
-
-  // Auto-zero codAmount when switching to prepaid (prop-driven)
+  // Sync codAmount with paymentMode / orderAmount changes
   useEffect(() => {
-    if (paymentMode === 'prepaid') setValue('codAmount', 0);
-  }, [paymentMode, setValue]);
+    if (paymentMode === 'prepaid') {
+      setValue('codAmount', 0);
+    } else if (paymentMode === 'cod') {
+      // Pre-fill COD value from product value whenever it's still unset
+      const currentCod = (getValues('codAmount') as number) ?? 0;
+      if (!currentCod && orderAmount && orderAmount > 0) {
+        setValue('codAmount', orderAmount);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMode, orderAmount]);
 
   // Default shipmentType to forward
   useEffect(() => {
     if (!shipmentType) setValue('shipmentType', 'forward');
   }, [shipmentType, setValue]);
 
-  // Propagate serviceability up
+  // Propagate serviceability up — both pickup AND delivery must be serviceable
   useEffect(() => {
-    onServiceabilityChange?.(deliveryServiceable);
-  }, [deliveryServiceable, onServiceabilityChange]);
+    onServiceabilityChange?.(pickupServiceable && deliveryServiceable);
+  }, [pickupServiceable, deliveryServiceable, onServiceabilityChange]);
 
   // Live freight estimate — debounced
   const pickupPincode   = watch('pickup.pincode') as string | undefined;
@@ -69,13 +73,13 @@ export function OrderFormFields({
   const lengthCm        = watch('package.dimensions.length') as number | undefined;
   const widthCm         = watch('package.dimensions.width') as number | undefined;
   const heightCm        = watch('package.dimensions.height') as number | undefined;
-  const orderAmount     = watch('orderAmount') as number | undefined;
-  const codAmount       = watch('codAmount') as number | undefined;
+
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     const ready =
+      pickupServiceable &&
       deliveryServiceable &&
       orderType &&
       pickupPincode?.length === 6 &&
@@ -98,6 +102,8 @@ export function OrderFormFields({
           orderAmount:     orderAmount || undefined,
           paymentMode,
           codAmount:       codAmount || undefined,
+          shipmentType:    shipmentType || 'forward',
+          qcRequired:      qcRequired || false,
         }, isAdmin);
         setEstimate(result);
       } catch {
@@ -109,7 +115,7 @@ export function OrderFormFields({
 
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deliveryServiceable, orderType, pickupPincode, deliveryPincode, weightGrams, lengthCm, widthCm, heightCm, orderAmount, paymentMode, codAmount]);
+  }, [pickupServiceable, deliveryServiceable, orderType, pickupPincode, deliveryPincode, weightGrams, lengthCm, widthCm, heightCm, orderAmount, paymentMode, codAmount, shipmentType, qcRequired]);
 
   return (
     <div className="space-y-6">
@@ -125,7 +131,7 @@ export function OrderFormFields({
         />
         {paymentMode === 'cod' && (
           <Input
-            label="COD Value (₹)"
+            label="COD Value (₹) *"
             type="number"
             placeholder="Amount to collect at delivery"
             error={e.codAmount?.message}
@@ -182,13 +188,20 @@ export function OrderFormFields({
               error={e.pickup?.state?.message}
               {...register('pickup.state')}
             />
-            <Input
-              label="Pincode"
-              placeholder="6-digit"
-              maxLength={6}
+            <PincodeTypeahead
+              deliveryTypeKey={orderType}
+              isAdmin={isAdmin}
+              context="pickup"
+              value={pickupPincode ?? ''}
+              onPincodeChange={(pin) => setValue('pickup.pincode', pin)}
+              onCityState={(city, state) => {
+                setValue('pickup.city', city);
+                setValue('pickup.state', state);
+              }}
+              onServiceabilityChange={(ok) => setPickupServiceable(ok)}
               error={e.pickup?.pincode?.message}
-              endIcon={pickupLoading ? <Loader2 size={14} className="animate-spin" /> : undefined}
-              {...register('pickup.pincode')}
+              label="Pincode"
+              placeholder="Pincode or city"
             />
           </div>
         </div>
@@ -283,21 +296,24 @@ export function OrderFormFields({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input
-              label="Length (cm, optional)"
+              label="Length (cm) *"
               type="number"
               placeholder="0"
+              error={e.package?.dimensions?.length?.message}
               {...register('package.dimensions.length', { valueAsNumber: true })}
             />
             <Input
-              label="Width (cm, optional)"
+              label="Width (cm) *"
               type="number"
               placeholder="0"
+              error={e.package?.dimensions?.width?.message}
               {...register('package.dimensions.width', { valueAsNumber: true })}
             />
             <Input
-              label="Height (cm, optional)"
+              label="Height (cm) *"
               type="number"
               placeholder="0"
+              error={e.package?.dimensions?.height?.message}
               {...register('package.dimensions.height', { valueAsNumber: true })}
             />
           </div>
@@ -309,38 +325,65 @@ export function OrderFormFields({
         </div>
       </div>
 
-      {/* Shipment Type */}
-      <div>
-        <p className="text-sm font-medium text-gray-700 mb-3">Shipment Type</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {(['forward', 'reverse'] as const).map((type) => {
-            const selected = (shipmentType ?? 'forward') === type;
-            return (
-              <label
-                key={type}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
-                  selected
-                    ? 'border-brand bg-brand-light text-brand'
-                    : 'border-gray-200 hover:border-gray-300 text-gray-600'
-                }`}
-              >
-                <input type="radio" value={type} className="sr-only" {...register('shipmentType')} />
-                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                  selected ? 'border-brand' : 'border-gray-300'
-                }`}>
-                  {selected && <span className="w-2 h-2 rounded-full bg-brand" />}
-                </span>
-                <div>
-                  <p className="text-sm font-medium leading-none capitalize">{type}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {type === 'forward' ? 'Deliver to customer' : 'Return to origin'}
-                  </p>
-                </div>
-              </label>
-            );
-          })}
+      {/* Shipment Type — hidden for B2B (forward only) */}
+      {orderType !== 'b2b' && (
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-3">Shipment Type</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(['forward', 'reverse'] as const).map((type) => {
+              const selected = (shipmentType ?? 'forward') === type;
+              return (
+                <label
+                  key={type}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
+                    selected
+                      ? 'border-brand bg-brand-light text-brand'
+                      : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                  }`}
+                >
+                  <input type="radio" value={type} className="sr-only" {...register('shipmentType')} />
+                  <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                    selected ? 'border-brand' : 'border-gray-300'
+                  }`}>
+                    {selected && <span className="w-2 h-2 rounded-full bg-brand" />}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium leading-none capitalize">{type}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {type === 'forward' ? 'Deliver to customer' : 'Return to origin'}
+                    </p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* QC Toggle — only for reverse shipments (non-B2B) */}
+      {orderType !== 'b2b' && shipmentType === 'reverse' && (
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-3">Quality Check (QC)</p>
+          <label className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors w-fit ${
+            qcRequired ? 'border-brand bg-brand-light text-brand' : 'border-gray-200 hover:border-gray-300 text-gray-600'
+          }`}>
+            <input
+              type="checkbox"
+              className="sr-only"
+              {...register('qcRequired')}
+            />
+            <span className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 ${
+              qcRequired ? 'border-brand bg-brand' : 'border-gray-300'
+            }`}>
+              {qcRequired && <span className="text-white text-xs font-bold leading-none">✓</span>}
+            </span>
+            <div>
+              <p className="text-sm font-medium leading-none">Enable QC check on return</p>
+              <p className="text-xs text-gray-400 mt-0.5">Additional flat charge applies (₹60)</p>
+            </div>
+          </label>
+        </div>
+      )}
 
       {/* Optional / Advanced Fields */}
       <div>
@@ -421,6 +464,11 @@ export function OrderFormFields({
           </div>
           {estimate && (
             <>
+              {estimate.rateCardName && (
+                <p className="text-xs text-gray-500 mb-2">
+                  Rate card: <span className="font-medium text-gray-700">{estimate.rateCardName}</span>
+                </p>
+              )}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs text-gray-700 mb-3">
                 {estimate.originZone !== '-' && (
                   <>
@@ -446,7 +494,7 @@ export function OrderFormFields({
                 {estimate.baseRate === 0 && (
                   <>
                     <span className="text-gray-500">Chargeable</span>
-                    <span className="col-span-1 sm:col-span-2">{estimate.chargeableWeightKg} kg (weight slab)</span>
+                    <span className="col-span-1 sm:col-span-2">{estimate.chargeableWeightKg} Kg → {estimate.billedWeightKg} Kg slab</span>
                   </>
                 )}
                 {estimate.fuelSurcharge > 0 && (<><span className="text-gray-500">Fuel surcharge (14%)</span><span className="col-span-1 sm:col-span-2">₹{estimate.fuelSurcharge}</span></>)}
@@ -455,6 +503,8 @@ export function OrderFormFields({
                 {estimate.fov > 0 && (<><span className="text-gray-500">FOV</span><span className="col-span-1 sm:col-span-2">₹{estimate.fov}</span></>)}
                 {estimate.greenTax > 0 && (<><span className="text-gray-500">Green tax</span><span className="col-span-1 sm:col-span-2">₹{estimate.greenTax}</span></>)}
                 {estimate.codCharge > 0 && (<><span className="text-gray-500">COD charge</span><span className="col-span-1 sm:col-span-2">₹{estimate.codCharge}</span></>)}
+                {estimate.rvpCharge > 0 && (<><span className="text-gray-500">RVP charge</span><span className="col-span-1 sm:col-span-2">₹{estimate.rvpCharge}</span></>)}
+                {estimate.qcCharge > 0 && (<><span className="text-gray-500">QC charge</span><span className="col-span-1 sm:col-span-2">₹{estimate.qcCharge}</span></>)}
                 {estimate.gst > 0 && (
                   <>
                     <span className="text-gray-400 text-xs">Subtotal</span>

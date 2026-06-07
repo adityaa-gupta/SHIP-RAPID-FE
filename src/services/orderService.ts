@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
-import type { Order, CreateOrderFormValues, AdminCreateOrderFormValues } from '@/types/order';
+import type { Order, OrderStatus, OrderTrackingEvent, CreateOrderFormValues, AdminCreateOrderFormValues } from '@/types/order';
 
 interface ListResult {
   data: Order[];
@@ -38,6 +38,34 @@ export async function adminListOrders(params?: OrderListParams & { endClientId?:
 export async function adminCreateOrder(data: AdminCreateOrderFormValues): Promise<Order> {
   const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.CREATE, data);
   return res.data.data.order;
+}
+
+export interface OrderWithTracking {
+  order:    Order;
+  tracking: OrderTrackingEvent[];
+}
+
+export async function getOrderById(id: string): Promise<OrderWithTracking> {
+  const res = await apiClient.get(API_ENDPOINTS.ORDERS.DETAIL(id));
+  return { order: res.data.data.order, tracking: res.data.data.tracking };
+}
+
+export async function trackOrderByNumber(orderNumber: string): Promise<OrderWithTracking> {
+  const res = await apiClient.get(API_ENDPOINTS.ORDERS.TRACK(orderNumber));
+  return { order: res.data.data.order, tracking: res.data.data.tracking };
+}
+
+export async function adminGetOrderById(id: string): Promise<OrderWithTracking> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_ORDERS.DETAIL(id));
+  return { order: res.data.data.order, tracking: res.data.data.tracking };
+}
+
+export async function adminUpdateOrderStatus(
+  id: string,
+  payload: { status: OrderStatus; note: string },
+): Promise<OrderWithTracking> {
+  const res = await apiClient.patch(API_ENDPOINTS.ADMIN_ORDERS.UPDATE_STATUS(id), payload);
+  return { order: res.data.data.order, tracking: res.data.data.tracking };
 }
 
 export interface BulkCreatedEntry {
@@ -93,14 +121,18 @@ export interface FreightEstimateInput {
   orderAmount?: number;
   paymentMode?: 'cod' | 'prepaid';
   codAmount?: number;
+  shipmentType?: 'forward' | 'reverse';
+  qcRequired?: boolean;
 }
 
 export interface FreightBreakdown {
+  rateCardName: string;
   originZone: string;
   destZone: string;
   deadWeightKg: number;
   volWeightKg: number;
   chargeableWeightKg: number;
+  billedWeightKg: number;
   baseRate: number;
   baseFreight: number;
   fuelSurcharge: number;
@@ -110,6 +142,8 @@ export interface FreightBreakdown {
   fov: number;
   greenTax: number;
   codCharge: number;
+  rvpCharge: number;
+  qcCharge: number;
   subtotalBeforeGst: number;
   gst: number;
   total: number;
