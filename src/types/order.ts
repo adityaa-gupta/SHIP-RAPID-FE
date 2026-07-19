@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DELIVERY_TYPES } from '@/types/rateCard';
+import { INTERNATIONAL_SUBTYPES, DOCUMENT_TYPES, type InternationalSubtype, type DocumentType } from '@/constants/internationalShipment';
 
 export type OrderStatus =
   | 'created' | 'manifested' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered'
@@ -7,6 +8,30 @@ export type OrderStatus =
   | 'cancelled' | 'lost' | 'exception';
 
 export type TrackingSource = 'system' | 'partner_sync' | 'admin' | 'webhook';
+
+export interface OrderLineItem {
+  description:  string;
+  hsnCode:      string;
+  noOfBoxes:    number;
+  units:        number;
+  unitPrice:    number;
+  productValue: number;
+  weightGrams:  number;
+  dimensions: {
+    length: number;
+    width:  number;
+    height: number;
+  };
+}
+
+export interface OrderDocument {
+  type:       DocumentType;
+  fileName:   string;
+  filePath:   string;
+  fileSize:   number;
+  mimeType:   string;
+  uploadedAt: string;
+}
 
 export interface OrderTrackingEvent {
   id:            string;
@@ -80,6 +105,35 @@ export interface Order {
   estimatedFreight?: number | null;
   originZone?: string | null;
   destZone?: string | null;
+  selectedRateCardId?: string | null;
+  selectedPartner?: string | null;
+  selectedProduct?: string | null;
+
+  // International booking — null/empty for domestic orders
+  internationalSubtype?: InternationalSubtype | null;
+  shipper?: { aadhaarNumber: string } | null;
+  consignee?: {
+    name:        string;
+    line1:       string;
+    line2?:      string | null;
+    city:        string;
+    state?:      string | null;
+    postalCode:  string;
+    countryIso2: string;
+    mobile:      string;
+    email:       string;
+  } | null;
+  lineItems?: OrderLineItem[];
+  invoice?: {
+    number:       string;
+    date:         string;
+    description:  string;
+    totalBoxes:   number;
+    totalAmount:  number;
+    isGstInvoice: boolean;
+  } | null;
+  hasDangerousGoods?: boolean;
+  documents?: OrderDocument[];
 
   placedByAdmin: boolean;
   notes?: string | null;
@@ -154,3 +208,72 @@ export const adminCreateOrderSchema = createOrderSchema.extend({
 
 export type CreateOrderFormValues      = z.infer<typeof createOrderSchema>;
 export type AdminCreateOrderFormValues = z.infer<typeof adminCreateOrderSchema>;
+
+// ── International booking ──────────────────────────────────────────────────
+
+const intDimensionsSchema = z.object({
+  length: z.number({ error: 'Length is required' }).positive('Length must be > 0'),
+  width:  z.number({ error: 'Width is required' }).positive('Width must be > 0'),
+  height: z.number({ error: 'Height is required' }).positive('Height must be > 0'),
+});
+
+const lineItemSchema = z.object({
+  description:  z.string().min(1, 'Description is required'),
+  hsnCode:      z.string().min(1, 'HSN code is required'),
+  noOfBoxes:    z.number().int().positive('No. of boxes must be > 0'),
+  units:        z.number().int().positive('Units must be > 0'),
+  unitPrice:    z.number().positive('Unit price must be > 0'),
+  weightGrams:  z.number().positive('Weight must be > 0'),
+  dimensions:   intDimensionsSchema,
+});
+
+const shipperSchema = z.object({
+  name:           z.string().min(1, 'Name is required'),
+  line1:          z.string().min(1, 'Address is required'),
+  line2:          z.string().optional(),
+  city:           z.string().min(1, 'City is required'),
+  state:          z.string().min(1, 'State is required'),
+  pincode:        z.string().regex(/^\d{6}$/, 'Pincode must be 6 digits'),
+  country:        z.string().optional(),
+  mobile:         z.string().regex(/^\d{10}$/, 'Mobile must be 10 digits'),
+  email:          z.string().email('Invalid email'),
+  aadhaarNumber:  z.string().regex(/^\d{12}$/, 'Aadhaar must be 12 digits'),
+});
+
+const consigneeSchema = z.object({
+  name:        z.string().min(1, 'Name is required'),
+  line1:       z.string().min(1, 'Address is required'),
+  line2:       z.string().optional(),
+  city:        z.string().min(1, 'City is required'),
+  state:       z.string().optional(),
+  postalCode:  z.string().min(1, 'Postal code is required'),
+  countryIso2: z.string().regex(/^[A-Za-z]{2}$/, 'Select a country'),
+  mobile:      z.string().min(5, 'Mobile is required'),
+  email:       z.string().email('Invalid email'),
+});
+
+const invoiceFormSchema = z.object({
+  number:       z.string().min(1, 'Invoice number is required'),
+  date:         z.string().min(1, 'Invoice date is required'),
+  description:  z.string().min(1, 'Description is required'),
+  totalBoxes:   z.number().int().positive().optional(),
+  totalAmount:  z.number().positive().optional(),
+  isGstInvoice: z.boolean(),
+});
+
+export const internationalOrderFormSchema = z.object({
+  paymentMode:          z.enum(['cod', 'prepaid']),
+  codAmount:            z.number().min(0),
+  internationalSubtype: z.enum([INTERNATIONAL_SUBTYPES.CSB_IV, INTERNATIONAL_SUBTYPES.CSB_V, INTERNATIONAL_SUBTYPES.COMMERCIAL_CARGO]),
+  shipper:              shipperSchema,
+  consignee:            consigneeSchema,
+  lineItems:            z.array(lineItemSchema).min(1, 'Add at least one product'),
+  invoice:              invoiceFormSchema,
+  hasDangerousGoods:    z.boolean(),
+  sku:                  z.string().optional(),
+  channelName:          z.string().optional(),
+  notes:                z.string().optional(),
+});
+
+export type InternationalOrderFormValues = z.infer<typeof internationalOrderFormSchema>;
+export type { InternationalSubtype, DocumentType };

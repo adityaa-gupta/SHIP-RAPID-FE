@@ -155,6 +155,9 @@ export default function AdminOrdersPage() {
             <Upload size={15} />
             Bulk Upload
           </Button>
+          <Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_ORDER_INTERNATIONAL_NEW)} className="flex items-center gap-2">
+            International
+          </Button>
           <Button onClick={() => setShowModal(true)} className="flex items-center gap-2">
             <Plus size={15} />
             Place Order

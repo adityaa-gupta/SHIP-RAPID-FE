@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
-import type { Order, OrderStatus, OrderTrackingEvent, CreateOrderFormValues, AdminCreateOrderFormValues } from '@/types/order';
+import type { Order, OrderStatus, OrderTrackingEvent, OrderDocument, CreateOrderFormValues, AdminCreateOrderFormValues, InternationalOrderFormValues, DocumentType } from '@/types/order';
 
 interface ListResult {
   data: Order[];
@@ -65,6 +65,65 @@ export async function adminUpdateOrderStatus(
   payload: { status: OrderStatus; note: string },
 ): Promise<OrderWithTracking> {
   const res = await apiClient.patch(API_ENDPOINTS.ADMIN_ORDERS.UPDATE_STATUS(id), payload);
+  return { order: res.data.data.order, tracking: res.data.data.tracking };
+}
+
+// ── International booking ─────────────────────────────────────────────────
+
+export async function createInternationalOrder(
+  data: InternationalOrderFormValues & {
+    endClientId?: string;
+    selectedRateCardId?: string;
+    selectedPartner?: string;
+    selectedProduct?: string;
+    selectedFreightTotal?: number;
+  },
+  isAdmin = false,
+): Promise<Order> {
+  const url = isAdmin
+    ? API_ENDPOINTS.ADMIN_ORDERS.INTERNATIONAL_CREATE
+    : API_ENDPOINTS.ORDERS.INTERNATIONAL_CREATE;
+  const res = await apiClient.post(url, data);
+  return res.data.data.order;
+}
+
+export async function uploadInternationalDocument(
+  orderId: string,
+  type: DocumentType,
+  file: File,
+  isAdmin = false,
+): Promise<OrderDocument> {
+  const form = new FormData();
+  form.append('type', type);
+  form.append('file', file);
+  const url = isAdmin
+    ? API_ENDPOINTS.ADMIN_ORDERS.INTERNATIONAL_UPLOAD(orderId)
+    : API_ENDPOINTS.ORDERS.INTERNATIONAL_UPLOAD(orderId);
+  const res = await apiClient.post(url, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data.data.document;
+}
+
+export async function removeInternationalDocument(
+  orderId: string,
+  type: DocumentType,
+  isAdmin = false,
+): Promise<void> {
+  const url = isAdmin
+    ? API_ENDPOINTS.ADMIN_ORDERS.INTERNATIONAL_REMOVE(orderId, type)
+    : API_ENDPOINTS.ORDERS.INTERNATIONAL_REMOVE(orderId, type);
+  await apiClient.delete(url);
+}
+
+export async function submitInternationalOrder(
+  orderId: string,
+  isAdmin = false,
+): Promise<OrderWithTracking> {
+  const url = isAdmin
+    ? API_ENDPOINTS.ADMIN_ORDERS.INTERNATIONAL_SUBMIT(orderId)
+    : API_ENDPOINTS.ORDERS.INTERNATIONAL_SUBMIT(orderId);
+  const res = await apiClient.post(url);
   return { order: res.data.data.order, tracking: res.data.data.tracking };
 }
 

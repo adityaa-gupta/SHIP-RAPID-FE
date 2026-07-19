@@ -9,6 +9,7 @@ import {
   Users,
   Truck,
   CreditCard,
+  Globe,
   Layers,
   LogOut,
   Menu,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { label: 'Delivery Partners', href: ROUTES.ADMIN_DELIVERY_PARTNERS, icon: Truck },
   { label: 'Delivery Types',  href: ROUTES.ADMIN_DELIVERY_TYPES,  icon: Layers },
   { label: 'Rate Cards',      href: ROUTES.ADMIN_RATE_CARDS,      icon: CreditCard },
+  { label: 'Intl Rate Cards', href: ROUTES.ADMIN_INTL_RATE_CARDS, icon: Globe },
 ];
 
 const PAGE_LABELS: Record<string, string> = {
@@ -36,6 +38,8 @@ const PAGE_LABELS: Record<string, string> = {
   [ROUTES.ADMIN_DELIVERY_PARTNERS]: 'Delivery Partners',
   [ROUTES.ADMIN_DELIVERY_TYPES]:  'Delivery Types',
   [ROUTES.ADMIN_RATE_CARDS]:      'Rate Cards',
+  [ROUTES.ADMIN_INTL_RATE_CARDS]: 'International Rate Cards',
+  [ROUTES.ADMIN_INTL_ODA]:        'International ODA',
 };
 
 function NavLink({
