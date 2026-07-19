@@ -138,6 +138,9 @@ export default function ClientOrdersPage() {
               <Upload size={15} />
               Bulk Upload
             </Button>
+            <Button variant="outline" onClick={() => router.push(ROUTES.CLIENT_ORDER_INTERNATIONAL_NEW)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
+              International
+            </Button>
             <Button onClick={() => setShowForm(true)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
               <Plus size={15} />
               Create Order

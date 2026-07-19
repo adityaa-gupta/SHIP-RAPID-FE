@@ -42,10 +42,12 @@ src/
 │   │   ├── AuthCard.tsx         # Centered auth form wrapper
 │   │   └── AuthSplitLayout.tsx  # Split-screen auth layout
 │   ├── orders/
-│   │   ├── OrderWizard.tsx      # Multi-step order creation wizard
-│   │   ├── OrderFormFields.tsx  # All order form fields (pickup, recipient, package, etc.)
-│   │   ├── PincodeTypeahead.tsx # Debounced pincode search with FM/LM + payment mode filtering
-│   │   └── BulkUploadModal.tsx  # Bulk upload modal: sample download, upload, results, invoice
+│   │   ├── OrderWizard.tsx           # Multi-step order creation wizard
+│   │   ├── OrderFormFields.tsx       # All order form fields (pickup, recipient, package, etc.)
+│   │   ├── PincodeTypeahead.tsx      # Debounced pincode search with FM/LM + payment mode filtering. Now used for BOTH pickup and delivery. Failure callouts include mailto link to SUPPORT_EMAIL.
+│   │   ├── BulkUploadModal.tsx       # Bulk upload modal: sample download, upload, results, invoice
+│   │   ├── OrderStatusTimeline.tsx   # Vertical timeline used on detail pages and /client/track
+│   │   └── StatusUpdateModal.tsx     # Admin-only: status dropdown + required note → PATCH /admin/orders/:id/status
 │   ├── rateCards/
 │   │   ├── RateCardForm.tsx     # Rate card create/edit form (all charge fields)
 │   │   └── ZoneManagementSection.tsx  # Zone matrix editor (B2B grid + B2C slabs)
@@ -70,8 +72,9 @@ src/
 │       ├── Input.tsx            # label, error, endIcon slot
 │       └── MultiSelectDropdown.tsx
 ├── constants/
-│   ├── apiEndpoints.ts          # All API path strings — never hardcode in components
-│   └── routes.ts                # All FE route constants
+│   ├── apiEndpoints.ts          # All API path strings — never hardcode in components. Order extras: ORDERS.DETAIL(id), ORDERS.TRACK(orderNumber), ADMIN_ORDERS.DETAIL(id), ADMIN_ORDERS.UPDATE_STATUS(id)
+│   ├── routes.ts                # All FE route constants. Includes ADMIN_ORDER_DETAIL(id), CLIENT_ORDER_DETAIL(id)
+│   └── support.ts               # SUPPORT_EMAIL — shown in pincode failure callouts and any other "contact us" surfaces
 ├── hooks/
 │   └── usePincodeAutofill.ts    # Auto-fills city/state when pincode changes (for pickup)
 ├── lib/
@@ -81,7 +84,7 @@ src/
 │   ├── clientService.ts         # listClients, getClient, updateClientDeliveryType
 │   ├── deliveryTypeService.ts   # listDeliveryTypes, listPincodes, updatePincode
 │   ├── kycService.ts            # getKyc, saveDraft, submitKyc, adminReviewKyc
-│   ├── orderService.ts          # createOrder, listOrders, bulkUpload, estimateRate, serviceablePincodes
+│   ├── orderService.ts          # createOrder, listOrders, bulkUpload, estimateRate, serviceablePincodes, getOrderById, adminGetOrderById, trackOrderByNumber, adminUpdateOrderStatus
 │   ├── rateCardService.ts       # listRateCards, getRateCard, createRateCard, updateRateCard
 │   ├── reportService.ts         # getReportData (KPIs + all chart datasets)
 │   └── auditLogService.ts       # listAuditLogs
@@ -92,7 +95,7 @@ src/
 │   ├── client.ts                # Client type
 │   ├── deliveryType.ts          # DeliveryType, ServiceablePincode, ServiceabilityType
 │   ├── kyc.ts                   # KycData, KycStatus
-│   ├── order.ts                 # Order, CreateOrderFormValues, AdminCreateOrderFormValues
+│   ├── order.ts                 # Order, CreateOrderFormValues, AdminCreateOrderFormValues, OrderStatus, TrackingSource, OrderTrackingEvent
 │   ├── pagination.ts            # PaginatedResult<T>
 │   ├── rateCard.ts              # RateCard, IZone types
 │   └── reports.ts               # ReportData, KpiData, chart dataset types
@@ -111,7 +114,8 @@ src/
 | `/admin` | Dashboard | Placeholder |
 | `/admin/end-clients` | Client list | Table, invite modal, filters |
 | `/admin/end-clients/[id]` | Client detail | KYC review, delivery type, order history |
-| `/admin/orders` | All orders | List with filters, place order modal (admin creates for client) |
+| `/admin/orders` | All orders | List with filters, place order modal (admin creates for client). Rows are clickable → detail page. |
+| `/admin/orders/[id]` | Order detail | Pickup/delivery cards, package, OrderStatusTimeline (admin variant), Update Status button. |
 | `/admin/rate-cards` | Rate card list | List, active toggle |
 | `/admin/rate-cards/new` | Create rate card | Full form with zone matrix editor |
 | `/admin/rate-cards/[id]` | Edit rate card | Edit all fields + zone matrix |
@@ -126,9 +130,10 @@ src/
 | Route | Page | Features |
 |-------|------|---------|
 | `/client` | Dashboard | Placeholder |
-| `/client/orders` | Orders | List + single order wizard + bulk upload |
+| `/client/orders` | Orders | List + single order wizard + bulk upload. Rows are clickable → detail page. |
+| `/client/orders/[id]` | Order detail | Pickup/delivery cards, package, OrderStatusTimeline (read-only). |
 | `/client/kyc` | KYC | Draft save + submit, document upload |
-| `/client/track` | Track | Tracking placeholder |
+| `/client/track` | Track Shipment | Search input for `SHL-NNNNN` → calls `GET /orders/track/:orderNumber` (client-scoped) → renders status badge, summary cards, and OrderStatusTimeline. "View full detail" link jumps to `/client/orders/[id]`. |
 | `/client/profile` | Profile | Account info |
 | `/client/settings` | Settings | Placeholder |
 
@@ -149,7 +154,7 @@ src/
   deliveryTypeKey={orderType}       // 'b2b' | 'b2c' | ...
   isAdmin={false}
   context="pickup"                  // 'pickup' = FM filter | 'delivery' = LM filter
-  paymentMode={paymentMode}         // 'prepaid' | 'cod' — gates delivery pincode
+  paymentMode={paymentMode}         // 'prepaid' | 'cod' — gates delivery pincode (delivery only)
   value={pincode}
   onPincodeChange={(pin) => ...}
   onCityState={(city, state) => ...}
@@ -157,14 +162,38 @@ src/
   error={...}
 />
 ```
+- Used for BOTH pickup AND delivery pincode fields. The pickup field used to be a plain `Input` with `usePincodeAutofill`; that hook is gone for orders (typeahead handles city/state via the `onCityState` callback).
 - Debounced search (300ms), min 3 chars
 - On 6-digit exact match with paymentMode filter failing: does a second search WITHOUT paymentMode to distinguish "not serviceable" vs "payment mode not available at this pincode"
-- Error messages: "Pickup/Delivery not available at this pincode" | "Prepaid/COD not available at this pincode"
+- Failure callouts are red boxes that include `Need help? Contact us at <SUPPORT_EMAIL>` with a `mailto:` link. Messages: "Pickup/Delivery not available at this pincode" | "Prepaid/COD not available at this pincode"
 
 ### OrderFormFields (freight estimate)
-- Watches pickup pincode, delivery pincode, weight, dimensions, orderAmount, codAmount
-- Debounced 600ms after all 5 values are present + delivery is serviceable
-- Calls `estimateRate()` and shows breakdown: Route, Dead weight, Chargeable weight @ rate, FSC, Docket, FOV, Green Tax, COD charge, Subtotal, GST, **Total**
+- Watches pickup pincode, delivery pincode, weight, dimensions, orderAmount, codAmount, shipmentType, qcRequired
+- Debounced 600ms; gated on BOTH `pickupServiceable && deliveryServiceable` (parent's `onServiceabilityChange` receives the AND)
+- L/W/H are required fields (asterisk on label, errors inline) — so volumetric weight is always computed
+- Shipment Type radio is hidden when `orderType === 'b2b'`; B2B is forward-only. QC toggle only renders for non-B2B reverse shipments.
+- When `paymentMode` changes to `'cod'` (or `orderAmount` changes while `paymentMode === 'cod'` and `codAmount === 0`), auto-fills `codAmount` from `orderAmount`. Manual entries are not overwritten.
+- Calls `estimateRate()` and shows breakdown: Route OR Dest zone, Dead weight, Vol weight, Chargeable, Rate card name, FSC, Docket, FOV, Green Tax, COD, RVP, QC, Subtotal, GST, **Total**.
+- B2C chargeable display: `4.8 Kg → 5 Kg slab` (uses `estimate.billedWeightKg`).
+
+### OrderStatusTimeline
+```tsx
+<OrderStatusTimeline events={tracking} isAdmin={false} />
+```
+- Vertical timeline, newest first. One node per `OrderTrackingEvent`.
+- Node = status badge, relative timestamp (`2 hours ago`), absolute on hover, source chip with icon (`Server` / `Truck` / `User` / `Globe`).
+- `isAdmin`: when true, renders `by <changedBy.name>` for admin events and `Partner: <partnerStatus>` for partner_sync events. Both are hidden for the client view.
+- Empty state: "No tracking events yet."
+- Status colors mirror the list page's `STATUS_COLORS`. Each status also has a coloured dot via `STATUS_DOT`.
+
+### StatusUpdateModal (admin only)
+```tsx
+<StatusUpdateModal orderId={id} currentStatus={order.status} onClose={...} />
+```
+- Status dropdown with all `ORDER_STATUS` values; current status shows `(current)` suffix.
+- Required note textarea (1–500 chars, char counter at bottom-right).
+- Submit disabled when status unchanged OR note empty/over-limit OR mutation pending.
+- On success: invalidates `['admin-order', orderId]` query → detail page re-fetches and the new event appears at the top of the timeline.
 
 ### BulkUploadModal
 - Mode: `'client'` or `'admin'` (admin mode shows client selector)
@@ -212,10 +241,34 @@ export interface BulkCreatedEntry {
 }
 
 export interface FreightBreakdown {
-  originZone, destZone, deadWeightKg, volWeightKg, chargeableWeightKg,
+  rateCardName,
+  originZone, destZone,
+  deadWeightKg, volWeightKg, chargeableWeightKg, billedWeightKg,
   baseRate, baseFreight, fuelSurcharge, hpJkNeSurcharge, minFreightApplied,
-  docketCharges, fov, greenTax, codCharge, subtotalBeforeGst, gst, total
+  docketCharges, fov, greenTax, codCharge, rvpCharge, qcCharge,
+  subtotalBeforeGst, gst, total
 }
+
+// Order history types
+export type OrderStatus    = 'created' | 'manifested' | 'picked_up' | 'in_transit'
+                            | 'out_for_delivery' | 'delivered' | 'rto_initiated'
+                            | 'rto_in_transit' | 'rto_delivered' | 'cancelled'
+                            | 'lost' | 'exception';
+export type TrackingSource = 'system' | 'partner_sync' | 'admin' | 'webhook';
+
+export interface OrderTrackingEvent {
+  id, orderId, status, partnerStatus, source,
+  changedBy: { id, name, email } | null,
+  note, createdAt
+}
+
+export interface OrderWithTracking { order: Order, tracking: OrderTrackingEvent[] }
+
+// Service exports
+getOrderById(id):          Promise<OrderWithTracking>       // GET /orders/:id
+adminGetOrderById(id):     Promise<OrderWithTracking>       // GET /admin/orders/:id
+trackOrderByNumber(num):   Promise<OrderWithTracking>       // GET /orders/track/:orderNumber
+adminUpdateOrderStatus(id, { status, note }): Promise<OrderWithTracking>
 ```
 
 ### deliveryType.ts

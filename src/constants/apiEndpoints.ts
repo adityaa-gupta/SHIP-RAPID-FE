@@ -31,6 +31,10 @@ export const API_ENDPOINTS = {
     BULK_UPLOAD:          "/api/v1/orders/bulk",
     ESTIMATE_RATE:        "/api/v1/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/orders/serviceable-pincodes",
+    INTERNATIONAL_CREATE: "/api/v1/orders/international",
+    INTERNATIONAL_UPLOAD: (id: string) => `/api/v1/orders/${id}/documents`,
+    INTERNATIONAL_REMOVE: (id: string, type: string) => `/api/v1/orders/${id}/documents/${type}`,
+    INTERNATIONAL_SUBMIT: (id: string) => `/api/v1/orders/${id}/submit`,
   },
   ADMIN_ORDERS: {
     CREATE:               "/api/v1/admin/orders",
@@ -41,6 +45,10 @@ export const API_ENDPOINTS = {
     ESTIMATE_RATE:        "/api/v1/admin/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/admin/orders/serviceable-pincodes",
     UPDATE_STATUS:        (id: string) => `/api/v1/admin/orders/${id}/status`,
+    INTERNATIONAL_CREATE: "/api/v1/admin/orders/international",
+    INTERNATIONAL_UPLOAD: (id: string) => `/api/v1/admin/orders/${id}/documents`,
+    INTERNATIONAL_REMOVE: (id: string, type: string) => `/api/v1/admin/orders/${id}/documents/${type}`,
+    INTERNATIONAL_SUBMIT: (id: string) => `/api/v1/admin/orders/${id}/submit`,
   },
   ADMIN_REPORTS: {
     SUMMARY:                     '/api/v1/admin/reports/summary',
@@ -64,6 +72,21 @@ export const API_ENDPOINTS = {
     UPDATE_ZONE: (id: string, zoneName: string) => `/api/v1/admin/rate-cards/${id}/zones/${zoneName}`,
     REMOVE_ZONE: (id: string, zoneName: string) => `/api/v1/admin/rate-cards/${id}/zones/${zoneName}`,
   },
+  INTL_RATE_CARDS: {
+    LIST:      '/api/v1/admin/international-rate-cards',
+    CREATE:    '/api/v1/admin/international-rate-cards',
+    DETAIL:    (id: string) => `/api/v1/admin/international-rate-cards/${id}`,
+    UPDATE:    (id: string) => `/api/v1/admin/international-rate-cards/${id}`,
+    SET_ACTIVE:(id: string) => `/api/v1/admin/international-rate-cards/${id}/active`,
+    DELETE:    (id: string) => `/api/v1/admin/international-rate-cards/${id}`,
+  },
+  INTL_ODA: {
+    LIST:   '/api/v1/admin/international-oda',
+    CREATE: '/api/v1/admin/international-oda',
+    DELETE: (id: string) => `/api/v1/admin/international-oda/${id}`,
+  },
+  INTL_QUOTES: '/api/v1/international/quotes',
+  INTL_COUNTRIES: '/api/v1/international/countries',
   PINCODES: {
     LOOKUP: (pincode: string) => `/api/v1/pincodes/${pincode}`,
     STATES: '/api/v1/pincodes/states',

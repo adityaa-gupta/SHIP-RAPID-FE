@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle } from 'lucide-react';
 import { getOrderById } from '@/services/orderService';
 import { OrderStatusTimeline } from '@/components/orders/OrderStatusTimeline';
+import { OrderDetailInternational } from '@/components/orders/OrderDetailInternational';
 import { ROUTES } from '@/constants/routes';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -107,50 +108,54 @@ export default function ClientOrderDetailPage({ params }: { params: Promise<{ id
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-4">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-3">
-              <PackageIcon size={12} /> Package
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div>
-                <p className="text-xs text-gray-400">Weight</p>
-                <p className="text-gray-800 font-medium">{order.package.weightGrams} g</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Boxes</p>
-                <p className="text-gray-800 font-medium">{order.noOfBoxes ?? 1}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Order value</p>
-                <p className="text-gray-800 font-medium">₹{order.orderAmount}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Estimated freight</p>
-                <p className="text-gray-800 font-medium">{order.estimatedFreight != null ? `₹${order.estimatedFreight}` : '—'}</p>
-              </div>
-              {order.codAmount > 0 && (
+          {order.orderType === 'international' ? (
+            <OrderDetailInternational order={order} />
+          ) : (
+            <div className="bg-white border border-gray-200 rounded-xl p-4">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-3">
+                <PackageIcon size={12} /> Package
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                 <div>
-                  <p className="text-xs text-gray-400">COD</p>
-                  <p className="text-gray-800 font-medium">₹{order.codAmount}</p>
+                  <p className="text-xs text-gray-400">Weight</p>
+                  <p className="text-gray-800 font-medium">{order.package.weightGrams} g</p>
                 </div>
+                <div>
+                  <p className="text-xs text-gray-400">Boxes</p>
+                  <p className="text-gray-800 font-medium">{order.noOfBoxes ?? 1}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Order value</p>
+                  <p className="text-gray-800 font-medium">₹{order.orderAmount}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Estimated freight</p>
+                  <p className="text-gray-800 font-medium">{order.estimatedFreight != null ? `₹${order.estimatedFreight}` : '—'}</p>
+                </div>
+                {order.codAmount > 0 && (
+                  <div>
+                    <p className="text-xs text-gray-400">COD</p>
+                    <p className="text-gray-800 font-medium">₹{order.codAmount}</p>
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs text-gray-400">Payment</p>
+                  <p className="text-gray-800 font-medium capitalize">{order.paymentMode}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Shipment</p>
+                  <p className="text-gray-800 font-medium capitalize">{order.shipmentType ?? 'forward'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Type</p>
+                  <p className="text-gray-800 font-medium uppercase">{order.orderType}</p>
+                </div>
+              </div>
+              {order.package.description && (
+                <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">{order.package.description}</p>
               )}
-              <div>
-                <p className="text-xs text-gray-400">Payment</p>
-                <p className="text-gray-800 font-medium capitalize">{order.paymentMode}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Shipment</p>
-                <p className="text-gray-800 font-medium capitalize">{order.shipmentType ?? 'forward'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-400">Type</p>
-                <p className="text-gray-800 font-medium uppercase">{order.orderType}</p>
-              </div>
             </div>
-            {order.package.description && (
-              <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">{order.package.description}</p>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Right column — timeline */}
