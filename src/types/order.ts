@@ -131,6 +131,7 @@ export interface Order {
     totalBoxes:   number;
     totalAmount:  number;
     isGstInvoice: boolean;
+    lutNumber?:   string | null;
   } | null;
   hasDangerousGoods?: boolean;
   documents?: OrderDocument[];
@@ -259,6 +260,12 @@ const invoiceFormSchema = z.object({
   totalBoxes:   z.number().int().positive().optional(),
   totalAmount:  z.number().positive().optional(),
   isGstInvoice: z.boolean(),
+  lutNumber:    z.string().optional(),
+}).superRefine((inv, ctx) => {
+  // LUT number is mandatory for Non-GST invoices.
+  if (inv.isGstInvoice === false && !inv.lutNumber?.trim()) {
+    ctx.addIssue({ code: 'custom', path: ['lutNumber'], message: 'LUT number is required for Non-GST invoices' });
+  }
 });
 
 export const internationalOrderFormSchema = z.object({

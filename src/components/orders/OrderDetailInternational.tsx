@@ -104,6 +104,12 @@ export function OrderDetailInternational({ order }: Props) {
               <p className="text-xs text-gray-400">Total Amount</p>
               <p className="text-gray-800 font-medium">₹{invoice.totalAmount.toFixed(2)}</p>
             </div>
+            {!invoice.isGstInvoice && (
+              <div>
+                <p className="text-xs text-gray-400">LUT Number</p>
+                <p className="text-gray-800 font-medium">{invoice.lutNumber || '—'}</p>
+              </div>
+            )}
           </div>
           {invoice.description && (
             <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">{invoice.description}</p>

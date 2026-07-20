@@ -41,6 +41,7 @@ export function RateComparisonPanel({ onSelect, selectedRateCardId, defaults }: 
   const [ship, setShip] = useState<Shipment>({ ...EMPTY, ...defaults });
   const [result, setResult] = useState<IntlQuotesResponse | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const set = (partial: Partial<Shipment>) => setShip((s) => ({ ...s, ...partial }));
 
   const { data: countries = [] } = useQuery({
@@ -70,7 +71,7 @@ export function RateComparisonPanel({ onSelect, selectedRateCardId, defaults }: 
         hasOddDimension: ship.hasOddDimension,
         addressCorrectionRequired: ship.addressCorrectionRequired,
       }),
-    onSuccess: (data) => { setResult(data); setExpanded(null); },
+    onSuccess: (data) => { setResult(data); setExpanded(null); setShowAll(false); },
     onError: (err) => toast.error(extractApiError(err)),
   });
 
@@ -145,12 +146,19 @@ export function RateComparisonPanel({ onSelect, selectedRateCardId, defaults }: 
           ) : (
             <>
               <p className="text-sm text-gray-500">
-                {quotes.length} quote{quotes.length > 1 ? 's' : ''} — sorted cheapest first.
+                {quotes.length} quote{quotes.length > 1 ? 's' : ''} available — showing the cheapest.
               </p>
-              {quotes.map((q, i) => {
+              {(() => {
+                const cheapest = quotes[0];
+                const selected = quotes.find(q => q.rateCardId === selectedRateCardId);
+                const visible = showAll
+                  ? quotes
+                  : [cheapest, ...(selected && selected !== cheapest ? [selected] : [])];
+                return visible.map((q) => {
                 const key = `${q.rateCardId}:${q.product}`;
                 const isOpen = expanded === key;
                 const isSelected = selectedRateCardId === q.rateCardId;
+                const isCheapest = q === cheapest;
                 return (
                   <div key={key} className={`rounded-xl border bg-white ${isSelected ? 'border-brand ring-2 ring-brand/20' : 'border-gray-200'}`}>
                     <div className="flex items-center gap-4 p-4">
@@ -158,7 +166,7 @@ export function RateComparisonPanel({ onSelect, selectedRateCardId, defaults }: 
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-gray-900">{q.partner}</span>
                           <span className="text-xs text-gray-400">{q.product}</span>
-                          {i === 0 && (
+                          {isCheapest && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700">
                               <Trophy size={10} /> Cheapest
                             </span>
@@ -213,7 +221,17 @@ export function RateComparisonPanel({ onSelect, selectedRateCardId, defaults }: 
                     )}
                   </div>
                 );
-              })}
+                });
+              })()}
+
+              {quotes.length > 1 && (
+                <button
+                  onClick={() => setShowAll(v => !v)}
+                  className="w-full rounded-lg border border-dashed border-gray-300 py-2 text-xs font-medium text-gray-500 hover:bg-gray-50"
+                >
+                  {showAll ? 'Show only the cheapest' : `Show ${quotes.length - 1} other partner option${quotes.length - 1 > 1 ? 's' : ''}`}
+                </button>
+              )}
             </>
           )}
 
