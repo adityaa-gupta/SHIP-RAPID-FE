@@ -85,12 +85,19 @@ apiClient.interceptors.response.use(
         
         processQueue(null, newAccessToken);
         return apiClient(originalRequest);
-      } catch (refreshError) {
+      } catch (refreshError: any) {
         processQueue(refreshError, null);
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('auth-store');
-        sessionStorage.setItem('session_expired', '1');
-        window.location.replace('/login');
+        // Only force logout when the refresh token is definitively rejected
+        // (401/403). Transient failures — network errors, timeouts, 5xx, backend
+        // cold-starts — must NOT destroy the session, or the user gets logged out
+        // unexpectedly on a momentary blip.
+        const status = refreshError?.response?.status;
+        if (status === 401 || status === 403) {
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('auth-store');
+          sessionStorage.setItem('session_expired', '1');
+          window.location.replace('/login');
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
