@@ -43,7 +43,7 @@ const PAGE_LABELS: Record<string, string> = {
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, setAuth, clearAuth } = useAuthStore();
+  const { user, setUser, clearAuth } = useAuthStore();
   const [hydrated, setHydrated] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -57,7 +57,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) return;
     import('@/services/authService').then(({ authService }) =>
-      authService.getMe().then(({ user: fresh }) => setAuth(fresh, token)).catch(() => {})
+      authService.getMe().then(({ user: fresh }) => setUser(fresh)).catch(() => {})
     );
   }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 

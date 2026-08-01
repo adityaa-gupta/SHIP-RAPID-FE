@@ -46,7 +46,7 @@ function parseMobile(mobile: string | null): { countryCode: string; mobileNumber
 }
 
 export default function ClientProfilePage() {
-  const { user, setAuth } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const [saved, setSaved] = useState(false);
 
   const {
@@ -76,7 +76,7 @@ export default function ClientProfilePage() {
         name: data.name || undefined,
         mobile,
       });
-      setAuth(payload.user, useAuthStore.getState().accessToken!);
+      setUser(payload.user);
       const parsed = parseMobile(payload.user.mobile);
       reset({ name: payload.user.name ?? '', ...parsed });
       setSaved(true);
