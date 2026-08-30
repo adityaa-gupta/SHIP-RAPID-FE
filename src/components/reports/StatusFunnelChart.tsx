@@ -20,10 +20,12 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   MANIFEST_GENERATED:        { label: 'Manifest Generated',   color: '#6366f1' },
   ORDER_SHIPPED:             { label: 'Shipped',              color: '#2563eb' },
   AWB_ACTIVATED:             { label: 'AWB Activated',        color: '#1d4ed8' },
-  DELIVERY_ATTEMPTED:        { label: 'Delivery Attempted',   color: '#16a34a' },
+  DELIVERY_ATTEMPTED:        { label: 'Delivery Attempted',   color: '#14b8a6' },
+  DELIVERED:                 { label: 'Delivered',            color: '#16a34a' },
   FAILED_DELIVERY_ATTEMPTED: { label: 'Failed Delivery',      color: '#dc2626' },
   RTO_IN_TRANSIT:            { label: 'RTO In Transit',       color: '#ea580c' },
   RETURNED_TO_ORIGIN:        { label: 'Returned to Origin',   color: '#c2410c' },
+  CANCELLED:                 { label: 'Cancelled',            color: '#991b1b' },
 };
 
 export function StatusFunnelChart({ filters }: { filters: ReportFiltersState }) {

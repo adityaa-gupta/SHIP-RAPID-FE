@@ -13,9 +13,11 @@ export const ORDER_STATUSES: OrderStatus[] = [
   'ORDER_SHIPPED',
   'AWB_ACTIVATED',
   'DELIVERY_ATTEMPTED',
+  'DELIVERED',
   'FAILED_DELIVERY_ATTEMPTED',
   'RTO_IN_TRANSIT',
   'RETURNED_TO_ORIGIN',
+  'CANCELLED',
 ];
 
 // "NEW_ORDER" -> "New Order"
@@ -35,10 +37,12 @@ export const STATUS_COLORS: Record<string, string> = {
   MANIFEST_GENERATED:        'bg-indigo-100 text-indigo-700',
   ORDER_SHIPPED:             'bg-blue-100 text-blue-700',
   AWB_ACTIVATED:             'bg-blue-100 text-blue-700',
-  DELIVERY_ATTEMPTED:        'bg-green-100 text-green-700',
+  DELIVERY_ATTEMPTED:        'bg-teal-100 text-teal-700',
+  DELIVERED:                 'bg-green-100 text-green-700',
   FAILED_DELIVERY_ATTEMPTED: 'bg-red-100 text-red-600',
   RTO_IN_TRANSIT:            'bg-orange-100 text-orange-700',
   RETURNED_TO_ORIGIN:        'bg-orange-100 text-orange-700',
+  CANCELLED:                 'bg-red-100 text-red-600',
 };
 
 // Ring variant for the timeline badges.
@@ -53,10 +57,12 @@ export const STATUS_COLORS_RING: Record<string, string> = {
   MANIFEST_GENERATED:        'bg-indigo-100 text-indigo-700 ring-indigo-200',
   ORDER_SHIPPED:             'bg-blue-100 text-blue-700 ring-blue-200',
   AWB_ACTIVATED:             'bg-blue-100 text-blue-700 ring-blue-200',
-  DELIVERY_ATTEMPTED:        'bg-green-100 text-green-700 ring-green-200',
+  DELIVERY_ATTEMPTED:        'bg-teal-100 text-teal-700 ring-teal-200',
+  DELIVERED:                 'bg-green-100 text-green-700 ring-green-200',
   FAILED_DELIVERY_ATTEMPTED: 'bg-red-100 text-red-600 ring-red-200',
   RTO_IN_TRANSIT:            'bg-orange-100 text-orange-700 ring-orange-200',
   RETURNED_TO_ORIGIN:        'bg-orange-100 text-orange-700 ring-orange-200',
+  CANCELLED:                 'bg-red-100 text-red-600 ring-red-200',
 };
 
 export const STATUS_DOT: Record<string, string> = {
@@ -70,10 +76,12 @@ export const STATUS_DOT: Record<string, string> = {
   MANIFEST_GENERATED:        'bg-indigo-500',
   ORDER_SHIPPED:             'bg-blue-500',
   AWB_ACTIVATED:             'bg-blue-500',
-  DELIVERY_ATTEMPTED:        'bg-green-500',
+  DELIVERY_ATTEMPTED:        'bg-teal-500',
+  DELIVERED:                 'bg-green-500',
   FAILED_DELIVERY_ATTEMPTED: 'bg-red-500',
   RTO_IN_TRANSIT:            'bg-orange-500',
   RETURNED_TO_ORIGIN:        'bg-orange-500',
+  CANCELLED:                 'bg-red-500',
 };
 
 export const getStatusColor = (s: string) => STATUS_COLORS[s] ?? 'bg-slate-100 text-slate-600';
