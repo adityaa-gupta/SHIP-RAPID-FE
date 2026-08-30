@@ -10,18 +10,20 @@ import type { ReportFiltersState } from '@/types/reports';
 import { ChartCard } from './ChartCard';
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  created:          { label: 'Created',          color: '#9ca3af' },
-  manifested:       { label: 'Manifested',        color: '#6b7280' },
-  picked_up:        { label: 'Picked Up',         color: '#60a5fa' },
-  in_transit:       { label: 'In Transit',        color: '#2563eb' },
-  out_for_delivery: { label: 'Out for Delivery',  color: '#7c3aed' },
-  delivered:        { label: 'Delivered',         color: '#16a34a' },
-  rto_initiated:    { label: 'RTO Initiated',     color: '#f97316' },
-  rto_in_transit:   { label: 'RTO In Transit',    color: '#ea580c' },
-  rto_delivered:    { label: 'RTO Delivered',     color: '#c2410c' },
-  cancelled:        { label: 'Cancelled',         color: '#dc2626' },
-  lost:             { label: 'Lost',              color: '#991b1b' },
-  exception:        { label: 'Exception',         color: '#b91c1c' },
+  NEW_ORDER:                 { label: 'New Order',            color: '#94a3b8' },
+  PENDING_COD_CONFIRMATION:  { label: 'Pending COD',          color: '#f59e0b' },
+  COD_ORDER_CONFIRMED:       { label: 'COD Confirmed',        color: '#38bdf8' },
+  VERIFICATION_PENDING:      { label: 'Verification Pending', color: '#fbbf24' },
+  QC_ACCEPTED:               { label: 'QC Accepted',          color: '#0ea5e9' },
+  ORDER_PACKED:              { label: 'Packed',               color: '#0284c7' },
+  INVOICES_PRINTED:          { label: 'Invoices Printed',     color: '#0369a1' },
+  MANIFEST_GENERATED:        { label: 'Manifest Generated',   color: '#6366f1' },
+  ORDER_SHIPPED:             { label: 'Shipped',              color: '#2563eb' },
+  AWB_ACTIVATED:             { label: 'AWB Activated',        color: '#1d4ed8' },
+  DELIVERY_ATTEMPTED:        { label: 'Delivery Attempted',   color: '#16a34a' },
+  FAILED_DELIVERY_ATTEMPTED: { label: 'Failed Delivery',      color: '#dc2626' },
+  RTO_IN_TRANSIT:            { label: 'RTO In Transit',       color: '#ea580c' },
+  RETURNED_TO_ORIGIN:        { label: 'Returned to Origin',   color: '#c2410c' },
 };
 
 export function StatusFunnelChart({ filters }: { filters: ReportFiltersState }) {

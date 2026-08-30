@@ -14,24 +14,7 @@ import { downloadCsv } from '@/utils/downloadCsv';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import { MultiSelectDropdown } from '@/components/ui/MultiSelectDropdown';
 import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
-
-const STATUS_COLORS: Record<string, string> = {
-  created:          'bg-slate-100 text-slate-600',
-  manifested:       'bg-slate-100 text-slate-600',
-  picked_up:        'bg-sky-100 text-sky-700',
-  in_transit:       'bg-sky-100 text-sky-700',
-  out_for_delivery: 'bg-amber-100 text-amber-700',
-  delivered:        'bg-green-100 text-green-700',
-  rto_initiated:    'bg-orange-100 text-orange-700',
-  rto_in_transit:   'bg-orange-100 text-orange-700',
-  rto_delivered:    'bg-orange-100 text-orange-700',
-  cancelled:        'bg-red-100 text-red-600',
-  exception:        'bg-red-100 text-red-600',
-};
-
-function formatStatus(s: string) {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
+import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -170,7 +153,7 @@ export default function AdminOrdersPage() {
 
       {/* Status filter chips */}
       <div className="flex items-center gap-2 flex-wrap">
-        {['', 'created', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled'].map((s) => (
+        {['', 'NEW_ORDER', 'MANIFEST_GENERATED', 'ORDER_SHIPPED', 'AWB_ACTIVATED', 'DELIVERY_ATTEMPTED', 'RTO_IN_TRANSIT'].map((s) => (
           <button
             key={s}
             onClick={() => { setStatusFilter(s); setPage(1); }}

@@ -8,16 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { adminUpdateOrderStatus } from '@/services/orderService';
 import { extractApiError } from '@/utils/apiError';
 import type { OrderStatus } from '@/types/order';
-
-const STATUS_OPTIONS: OrderStatus[] = [
-  'created', 'manifested', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered',
-  'rto_initiated', 'rto_in_transit', 'rto_delivered',
-  'cancelled', 'lost', 'exception',
-];
-
-function formatStatus(s: string) {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
+import { ORDER_STATUSES as STATUS_OPTIONS, formatStatus } from '@/constants/orderStatus';
 
 interface Props {
   orderId:       string;

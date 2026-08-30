@@ -2,36 +2,7 @@
 
 import { Clock, User, Server, Truck, Globe } from 'lucide-react';
 import type { OrderTrackingEvent, TrackingSource } from '@/types/order';
-
-const STATUS_COLORS: Record<string, string> = {
-  created:          'bg-slate-100 text-slate-600 ring-slate-200',
-  manifested:       'bg-slate-100 text-slate-600 ring-slate-200',
-  picked_up:        'bg-sky-100 text-sky-700 ring-sky-200',
-  in_transit:       'bg-sky-100 text-sky-700 ring-sky-200',
-  out_for_delivery: 'bg-amber-100 text-amber-700 ring-amber-200',
-  delivered:        'bg-green-100 text-green-700 ring-green-200',
-  rto_initiated:    'bg-orange-100 text-orange-700 ring-orange-200',
-  rto_in_transit:   'bg-orange-100 text-orange-700 ring-orange-200',
-  rto_delivered:    'bg-orange-100 text-orange-700 ring-orange-200',
-  cancelled:        'bg-red-100 text-red-600 ring-red-200',
-  lost:             'bg-red-100 text-red-600 ring-red-200',
-  exception:        'bg-red-100 text-red-600 ring-red-200',
-};
-
-const STATUS_DOT: Record<string, string> = {
-  created:          'bg-slate-400',
-  manifested:       'bg-slate-400',
-  picked_up:        'bg-sky-500',
-  in_transit:       'bg-sky-500',
-  out_for_delivery: 'bg-amber-500',
-  delivered:        'bg-green-500',
-  rto_initiated:    'bg-orange-500',
-  rto_in_transit:   'bg-orange-500',
-  rto_delivered:    'bg-orange-500',
-  cancelled:        'bg-red-500',
-  lost:             'bg-red-500',
-  exception:        'bg-red-500',
-};
+import { STATUS_COLORS_RING as STATUS_COLORS, STATUS_DOT, formatStatus } from '@/constants/orderStatus';
 
 const SOURCE_META: Record<TrackingSource, { label: string; icon: React.ComponentType<{ size?: number; className?: string }> }> = {
   system:       { label: 'System',         icon: Server },
@@ -39,10 +10,6 @@ const SOURCE_META: Record<TrackingSource, { label: string; icon: React.Component
   admin:        { label: 'Admin update',   icon: User },
   webhook:      { label: 'Partner webhook', icon: Globe },
 };
-
-function formatStatus(s: string) {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 function formatRelative(iso: string) {
   const then = new Date(iso).getTime();

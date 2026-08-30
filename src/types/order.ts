@@ -3,9 +3,10 @@ import { DELIVERY_TYPES } from '@/types/rateCard';
 import { INTERNATIONAL_SUBTYPES, DOCUMENT_TYPES, type InternationalSubtype, type DocumentType } from '@/constants/internationalShipment';
 
 export type OrderStatus =
-  | 'created' | 'manifested' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered'
-  | 'rto_initiated' | 'rto_in_transit' | 'rto_delivered'
-  | 'cancelled' | 'lost' | 'exception';
+  | 'NEW_ORDER' | 'PENDING_COD_CONFIRMATION' | 'COD_ORDER_CONFIRMED' | 'VERIFICATION_PENDING'
+  | 'QC_ACCEPTED' | 'ORDER_PACKED' | 'INVOICES_PRINTED' | 'MANIFEST_GENERATED'
+  | 'ORDER_SHIPPED' | 'AWB_ACTIVATED' | 'DELIVERY_ATTEMPTED' | 'FAILED_DELIVERY_ATTEMPTED'
+  | 'RTO_IN_TRANSIT' | 'RETURNED_TO_ORIGIN';
 
 export type TrackingSource = 'system' | 'partner_sync' | 'admin' | 'webhook';
 
