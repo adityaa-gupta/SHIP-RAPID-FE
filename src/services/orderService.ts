@@ -169,6 +169,22 @@ export async function adminBulkUploadOrders(endClientId: string, file: File): Pr
   return res.data.data;
 }
 
+export interface BulkStatusResult {
+  successCount: number;
+  failedCount: number;
+  updated: { row: number; orderNumber: string; status: string }[];
+  failed:  { row: number; errors: string[] }[];
+}
+
+export async function adminBulkUpdateStatus(file: File): Promise<BulkStatusResult> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.BULK_STATUS, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data.data;
+}
+
 export interface FreightEstimateInput {
   orderType: string;
   pickupPincode: string;

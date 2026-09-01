@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     EXPORT:               "/api/v1/admin/orders/export",
     DETAIL:               (id: string) => `/api/v1/admin/orders/${id}`,
     BULK_UPLOAD:          "/api/v1/admin/orders/bulk",
+    BULK_STATUS:          "/api/v1/admin/orders/bulk-status",
     ESTIMATE_RATE:        "/api/v1/admin/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/admin/orders/serviceable-pincodes",
     UPDATE_STATUS:        (id: string) => `/api/v1/admin/orders/${id}/status`,

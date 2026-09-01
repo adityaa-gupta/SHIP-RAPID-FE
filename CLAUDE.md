@@ -74,7 +74,9 @@ src/
 ├── constants/
 │   ├── apiEndpoints.ts          # All API path strings — never hardcode in components. Order extras: ORDERS.DETAIL(id), ORDERS.TRACK(orderNumber), ADMIN_ORDERS.DETAIL(id), ADMIN_ORDERS.UPDATE_STATUS(id)
 │   ├── routes.ts                # All FE route constants. Includes ADMIN_ORDER_DETAIL(id), CLIENT_ORDER_DETAIL(id)
-│   └── support.ts               # SUPPORT_EMAIL — shown in pincode failure callouts and any other "contact us" surfaces
+│   ├── support.ts               # SUPPORT_EMAIL — shown in pincode failure callouts and any other "contact us" surfaces
+│   ├── orderStatus.ts           # ORDER_STATUSES (16), STATUS_COLORS (+ ring/dot), formatStatus — single source for status badges/dropdown
+│   └── countries.ts             # ISO country list + dial codes (intl consignee + rate comparison)
 ├── hooks/
 │   └── usePincodeAutofill.ts    # Auto-fills city/state when pincode changes (for pickup)
 ├── lib/
@@ -249,11 +251,13 @@ export interface FreightBreakdown {
   subtotalBeforeGst, gst, total
 }
 
-// Order history types
-export type OrderStatus    = 'created' | 'manifested' | 'picked_up' | 'in_transit'
-                            | 'out_for_delivery' | 'delivered' | 'rto_initiated'
-                            | 'rto_in_transit' | 'rto_delivered' | 'cancelled'
-                            | 'lost' | 'exception';
+// Order history types — 16-value operational workflow (see src/constants/orderStatus.ts)
+export type OrderStatus    = 'NEW_ORDER' | 'PENDING_COD_CONFIRMATION' | 'COD_ORDER_CONFIRMED'
+                            | 'VERIFICATION_PENDING' | 'QC_ACCEPTED' | 'ORDER_PACKED'
+                            | 'INVOICES_PRINTED' | 'MANIFEST_GENERATED' | 'ORDER_SHIPPED'
+                            | 'AWB_ACTIVATED' | 'DELIVERY_ATTEMPTED' | 'DELIVERED'
+                            | 'FAILED_DELIVERY_ATTEMPTED' | 'RTO_IN_TRANSIT'
+                            | 'RETURNED_TO_ORIGIN' | 'CANCELLED';
 export type TrackingSource = 'system' | 'partner_sync' | 'admin' | 'webhook';
 
 export interface OrderTrackingEvent {
@@ -303,7 +307,8 @@ export interface ServiceablePincode {
 
 - **Primary color:** Orange `~#E8920A` — buttons, active chips, logo (`text-brand`)
 - **Page background:** Light gray `~#F5F5F5`; cards: white with border, rounded
-- **Status badge colors:** delivered=green, out_for_delivery=purple, in_transit/picked_up=blue, manifested/created=gray, rto=orange, cancelled/exception=red, approved=green, pending/on_hold=amber, rejected=red
+- **Order status badge colors:** defined once in `constants/orderStatus.ts` — `NEW_ORDER`=slate, COD/verification=amber, packing/QC=sky, manifest=indigo, shipped/AWB=blue, `DELIVERY_ATTEMPTED`=teal, `DELIVERED`=green, failed/`CANCELLED`=red, RTO=orange. Never redefine locally — import `STATUS_COLORS`/`formatStatus`.
+- **Client status badge colors:** approved=green, pending/on_hold=amber, rejected=red
 - **Loading:** skeleton loaders (not spinners alone) on list/detail pages
 - **Error:** error state with retry button on every fetch
 - **Empty:** explicit zero-results state on every list
