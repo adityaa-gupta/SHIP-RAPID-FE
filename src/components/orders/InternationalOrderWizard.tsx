@@ -427,6 +427,12 @@ function RatesStep({ selectedQuote, onSelect }: { selectedQuote: IntlQuote | nul
   const countryName = COUNTRIES.find(c => c.iso2 === consignee?.countryIso2)?.name ?? '';
   const totalGrams = lineItems.reduce((sum, li) => sum + (li.weightGrams ?? 0), 0);
 
+  // Auto-fill dimensions from the products entered in the Products step so they
+  // don't have to be re-typed here. Exact for a single line item; the first
+  // item's box is used as the starting point for multi-item shipments (editable).
+  const dims = lineItems[0]?.dimensions;
+  const dimStr = (v?: number) => (v ? String(v) : '');
+
   return (
     <div className="space-y-4">
       <div>
@@ -440,6 +446,9 @@ function RatesStep({ selectedQuote, onSelect }: { selectedQuote: IntlQuote | nul
           destinationCountry: countryName,
           destinationPostcode: consignee?.postalCode ?? '',
           weightKg: totalGrams ? String(totalGrams / 1000) : '',
+          lengthCm: dimStr(dims?.length),
+          widthCm:  dimStr(dims?.width),
+          heightCm: dimStr(dims?.height),
         }}
         selectedRateCardId={selectedQuote?.rateCardId ?? null}
         onSelect={onSelect}

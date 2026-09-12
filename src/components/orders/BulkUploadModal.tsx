@@ -178,8 +178,8 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
   });
 
   const handleFile = useCallback((f: File) => {
-    if (!f.name.match(/\.(xlsx|xls|csv)$/i)) {
-      toast.error('Only .xlsx, .xls, or .csv files are allowed');
+    if (!f.name.match(/\.(xlsx|xls|csv|numbers)$/i)) {
+      toast.error('Only .xlsx, .xls, .csv or .numbers files are allowed');
       return;
     }
     if (f.size > 10 * 1024 * 1024) {
@@ -289,10 +289,11 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
                 dragging ? 'border-brand bg-orange-50' : 'border-gray-300 hover:border-gray-400 bg-gray-50'
               }`}
             >
+              {/* No `accept` filter — macOS greys out valid .xlsx/.csv files;
+                  handleFile() validates the extension instead. */}
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx,.xls,.csv"
                 className="hidden"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
               />

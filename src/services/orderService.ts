@@ -171,6 +171,7 @@ export async function adminBulkUploadOrders(endClientId: string, file: File): Pr
 
 export interface BulkStatusResult {
   successCount: number;
+  skippedCount: number;
   failedCount: number;
   updated: { row: number; orderNumber: string; status: string }[];
   failed:  { row: number; errors: string[] }[];

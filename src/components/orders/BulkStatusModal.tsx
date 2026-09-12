@@ -48,7 +48,8 @@ export function BulkStatusModal({ onClose }: { onClose: () => void }) {
       setResult(res);
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       if (res.successCount) toast.success(`${res.successCount} order(s) updated`);
-      if (res.failedCount && !res.successCount) toast.error(`${res.failedCount} row(s) failed`);
+      else if (res.failedCount) toast.error(`${res.failedCount} row(s) failed`);
+      else toast.info('No status changes to apply');
     },
     onError: (err) => toast.error(extractApiError(err)),
   });
@@ -84,8 +85,22 @@ export function BulkStatusModal({ onClose }: { onClose: () => void }) {
               <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:border-brand hover:text-brand">
                 <Upload size={15} />
                 {file ? file.name : 'Choose file'}
-                <input type="file" accept=".xlsx,.xls,.csv" className="hidden"
-                  onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); }} />
+                {/* No `accept` filter — macOS greys out valid .xlsx/.csv files
+                    with extension/MIME filters, so we validate in JS instead. */}
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f && !/\.(xlsx|xls|csv|numbers)$/i.test(f.name)) {
+                      toast.error('Please choose an .xlsx, .xls, .csv or .numbers file');
+                      e.target.value = '';
+                      return;
+                    }
+                    setFile(f);
+                    setResult(null);
+                  }}
+                />
               </label>
               <Button onClick={() => mutation.mutate()} disabled={!file || mutation.isPending} className="flex items-center gap-2">
                 {mutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
@@ -101,6 +116,10 @@ export function BulkStatusModal({ onClose }: { onClose: () => void }) {
                 <div className="flex-1 rounded-lg bg-green-50 px-4 py-3 text-sm">
                   <p className="flex items-center gap-1.5 font-medium text-green-700"><CheckCircle2 size={14} /> Updated</p>
                   <p className="mt-0.5 text-2xl font-semibold text-green-800">{result.successCount}</p>
+                </div>
+                <div className="flex-1 rounded-lg bg-gray-50 px-4 py-3 text-sm">
+                  <p className="flex items-center gap-1.5 font-medium text-gray-600">Unchanged</p>
+                  <p className="mt-0.5 text-2xl font-semibold text-gray-700">{result.skippedCount}</p>
                 </div>
                 <div className="flex-1 rounded-lg bg-red-50 px-4 py-3 text-sm">
                   <p className="flex items-center gap-1.5 font-medium text-red-700"><AlertCircle size={14} /> Failed</p>
