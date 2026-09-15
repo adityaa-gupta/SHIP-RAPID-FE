@@ -169,6 +169,24 @@ export async function adminBulkUploadOrders(endClientId: string, file: File): Pr
   return res.data.data;
 }
 
+export interface IntlBulkResult {
+  successCount: number;
+  failedCount: number;
+  created: { row: number; orderNumber: string; recipientName: string; country: string }[];
+  failed:  { row: number; errors: string[] }[];
+}
+
+export async function bulkUploadInternationalOrders(file: File, endClientId?: string): Promise<IntlBulkResult> {
+  const form = new FormData();
+  form.append('file', file);
+  if (endClientId) form.append('endClientId', endClientId);
+  const url = endClientId
+    ? API_ENDPOINTS.ADMIN_ORDERS.INTERNATIONAL_BULK
+    : API_ENDPOINTS.ORDERS.INTERNATIONAL_BULK;
+  const res = await apiClient.post(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  return res.data.data;
+}
+
 export interface BulkStatusResult {
   successCount: number;
   skippedCount: number;

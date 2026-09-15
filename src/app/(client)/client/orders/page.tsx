@@ -13,6 +13,7 @@ import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
 import type { CreateOrderFormValues } from '@/types/order';
 import { OrderWizard } from '@/components/orders/OrderWizard';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
+import { IntlBulkUploadModal } from '@/components/orders/IntlBulkUploadModal';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
@@ -26,6 +27,7 @@ export default function ClientOrdersPage() {
   const [page, setPage]                   = useState(1);
   const [showForm, setShowForm]           = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [showIntlBulk, setShowIntlBulk] = useState(false);
   const [paymentModes, setPaymentModes]   = useState<string[]>([]);
   const [sources, setSources]             = useState<string[]>([]);
   const [minAmount, setMinAmount]         = useState('');
@@ -124,6 +126,9 @@ export default function ClientOrdersPage() {
             <Button variant="outline" onClick={() => router.push(ROUTES.CLIENT_ORDER_INTERNATIONAL_NEW)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
               International
             </Button>
+            <Button variant="outline" onClick={() => setShowIntlBulk(true)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
+              Intl Bulk
+            </Button>
             <Button onClick={() => setShowForm(true)} disabled={!kycApproved} className="flex items-center gap-2 flex-1 sm:flex-none justify-center">
               <Plus size={15} />
               Create Order
@@ -133,6 +138,7 @@ export default function ClientOrdersPage() {
       </div>
 
       {showBulkModal && <BulkUploadModal mode="client" onClose={() => setShowBulkModal(false)} />}
+      {showIntlBulk && <IntlBulkUploadModal mode="client" onClose={() => setShowIntlBulk(false)} />}
 
       {/* Create Order Slide-in Panel (wizard) */}
       {showForm && (

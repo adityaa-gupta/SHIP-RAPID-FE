@@ -22,12 +22,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
   }
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
-    to,
-    subject,
-    html,
-  });
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.error('[send-email] SMTP_USER/SMTP_PASS not configured');
+    return NextResponse.json({ error: 'Email service not configured' }, { status: 500 });
+  }
+
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject,
+      html,
+    });
+  } catch (err) {
+    console.error('[send-email] send failed:', err);
+    const message = err instanceof Error ? err.message : 'Failed to send email';
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 
   return NextResponse.json({ ok: true });
 }

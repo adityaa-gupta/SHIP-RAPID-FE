@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { PlaceOrderModal } from './PlaceOrderModal';
 import { BulkUploadModal } from '@/components/orders/BulkUploadModal';
 import { BulkStatusModal } from '@/components/orders/BulkStatusModal';
+import { IntlBulkUploadModal } from '@/components/orders/IntlBulkUploadModal';
 import { ListChecks } from 'lucide-react';
 import { downloadCsv } from '@/utils/downloadCsv';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
@@ -46,6 +47,7 @@ export default function AdminOrdersPage() {
   const [showModal, setShowModal]           = useState(false);
   const [showBulkModal, setShowBulkModal]   = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showIntlBulk, setShowIntlBulk] = useState(false);
   const [exporting, setExporting]           = useState(false);
 
   const queryClient = useQueryClient();
@@ -145,6 +147,10 @@ export default function AdminOrdersPage() {
             <ListChecks size={15} />
             Bulk Status
           </Button>
+          <Button variant="outline" onClick={() => setShowIntlBulk(true)} className="flex items-center gap-2">
+            <Upload size={15} />
+            Intl Bulk
+          </Button>
           <Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_ORDER_INTERNATIONAL_NEW)} className="flex items-center gap-2">
             International
           </Button>
@@ -158,6 +164,7 @@ export default function AdminOrdersPage() {
       {showModal && <PlaceOrderModal onClose={() => setShowModal(false)} />}
       {showBulkModal && <BulkUploadModal mode="admin" onClose={() => setShowBulkModal(false)} />}
       {showStatusModal && <BulkStatusModal onClose={() => setShowStatusModal(false)} />}
+      {showIntlBulk && <IntlBulkUploadModal mode="admin" onClose={() => setShowIntlBulk(false)} />}
 
       {/* Status filter chips */}
       <div className="flex items-center gap-2 flex-wrap">
