@@ -2,14 +2,16 @@
 
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil, Truck, AlertTriangle } from 'lucide-react';
-import { adminGetOrderById } from '@/services/orderService';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil, Truck, AlertTriangle, Send } from 'lucide-react';
+import { adminGetOrderById, adminDispatchOrder } from '@/services/orderService';
 import { OrderStatusTimeline } from '@/components/orders/OrderStatusTimeline';
 import { OrderDetailInternational } from '@/components/orders/OrderDetailInternational';
 import { StatusUpdateModal } from '@/components/orders/StatusUpdateModal';
 import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
+import { extractApiError } from '@/utils/apiError';
 import type { OrderStatus } from '@/types/order';
 import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
 
@@ -22,9 +24,20 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
   const router = useRouter();
   const [showStatusModal, setShowStatusModal] = useState(false);
 
+  const qc = useQueryClient();
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin-order', id],
     queryFn:  () => adminGetOrderById(id),
+  });
+
+  const dispatchMutation = useMutation({
+    mutationFn: () => adminDispatchOrder(id),
+    onSuccess: (order) => {
+      toast.success(order.awb ? `Dispatched — AWB ${order.awb}` : 'Dispatch triggered');
+      qc.invalidateQueries({ queryKey: ['admin-order', id] });
+    },
+    onError: (err) => toast.error(extractApiError(err)),
   });
 
   if (isLoading) {
@@ -84,6 +97,16 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
           <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
             {formatStatus(order.status)}
           </span>
+          {order.orderType !== 'international' && !order.awb && order.status !== 'CANCELLED' && (
+            <Button
+              variant="outline"
+              loading={dispatchMutation.isPending}
+              onClick={() => dispatchMutation.mutate()}
+              className="flex items-center gap-1.5"
+            >
+              <Send size={13} /> Dispatch
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => setShowStatusModal(true)}

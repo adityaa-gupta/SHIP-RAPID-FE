@@ -49,6 +49,7 @@ export const API_ENDPOINTS = {
     ESTIMATE_RATE:        "/api/v1/admin/orders/estimate-rate",
     SERVICEABLE_PINCODES: "/api/v1/admin/orders/serviceable-pincodes",
     UPDATE_STATUS:        (id: string) => `/api/v1/admin/orders/${id}/status`,
+    DISPATCH:             (id: string) => `/api/v1/admin/orders/${id}/dispatch`,
     INTERNATIONAL_CREATE: "/api/v1/admin/orders/international",
     INTERNATIONAL_BULK:   "/api/v1/admin/orders/international/bulk",
     INTERNATIONAL_UPLOAD: (id: string) => `/api/v1/admin/orders/${id}/documents`,

@@ -68,6 +68,11 @@ export async function adminUpdateOrderStatus(
   return { order: res.data.data.order, tracking: res.data.data.tracking };
 }
 
+export async function adminDispatchOrder(id: string): Promise<Order> {
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.DISPATCH(id));
+  return res.data.data.order;
+}
+
 // ── International booking ─────────────────────────────────────────────────
 
 export async function createInternationalOrder(
