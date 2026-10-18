@@ -3,7 +3,7 @@
 import { use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle } from 'lucide-react';
+import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Truck } from 'lucide-react';
 import { getOrderById } from '@/services/orderService';
 import { OrderStatusTimeline } from '@/components/orders/OrderStatusTimeline';
 import { OrderDetailInternational } from '@/components/orders/OrderDetailInternational';
@@ -90,6 +90,33 @@ export default function ClientOrderDetailPage({ params }: { params: Promise<{ id
               <p className="text-xs text-gray-500 mt-1">{order.recipient.name} · {order.recipient.phone}</p>
             </div>
           </div>
+
+          {/* AWB / Dispatch card — shown once dispatched */}
+          {order.awb && (
+            <div className="bg-white border border-gray-200 rounded-xl p-4">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-3">
+                <Truck size={12} /> Courier Dispatch
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-gray-400">AWB</p>
+                  <p className="text-gray-800 font-mono font-medium">{order.awb}</p>
+                </div>
+                {order.partnerCourierName && (
+                  <div>
+                    <p className="text-xs text-gray-400">Courier</p>
+                    <p className="text-gray-800 font-medium">{order.partnerCourierName}</p>
+                  </div>
+                )}
+                {order.partnerCharges && (
+                  <div>
+                    <p className="text-xs text-gray-400">Courier Charges</p>
+                    <p className="text-gray-800 font-medium">₹{order.partnerCharges.total.toFixed(2)}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {order.orderType === 'international' ? (
             <OrderDetailInternational order={order} />

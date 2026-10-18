@@ -137,6 +137,16 @@ export interface Order {
   hasDangerousGoods?: boolean;
   documents?: OrderDocument[];
 
+  // Dispatch / courier fields (set after partner dispatch)
+  awb?: string | null;
+  partnerOrderId?: string | null;
+  partnerShipmentId?: string | null;
+  partnerCourierName?: string | null;
+  partnerCourierKeyword?: string | null;
+  routeCode?: string | null;
+  partnerCharges?: { freight: number; cod: number; total: number } | null;
+  dispatchError?: string | null;
+
   placedByAdmin: boolean;
   notes?: string | null;
   client?: { name: string | null; email: string };

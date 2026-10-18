@@ -3,7 +3,7 @@
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil } from 'lucide-react';
+import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil, Truck, AlertTriangle } from 'lucide-react';
 import { adminGetOrderById } from '@/services/orderService';
 import { OrderStatusTimeline } from '@/components/orders/OrderStatusTimeline';
 import { OrderDetailInternational } from '@/components/orders/OrderDetailInternational';
@@ -115,6 +115,46 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
               <p className="text-xs text-gray-500 mt-1">{order.recipient.name} · {order.recipient.phone}</p>
             </div>
           </div>
+
+          {/* AWB / Dispatch card — shown when dispatched or failed */}
+          {(order.awb || order.dispatchError) && (
+            <div className={`border rounded-xl p-4 ${order.awb ? 'bg-white border-gray-200' : 'bg-red-50 border-red-100'}`}>
+              <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-3">
+                <Truck size={12} /> Courier Dispatch
+              </p>
+              {order.awb ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-400">AWB</p>
+                    <p className="text-gray-800 font-mono font-medium">{order.awb}</p>
+                  </div>
+                  {order.partnerCourierName && (
+                    <div>
+                      <p className="text-xs text-gray-400">Courier</p>
+                      <p className="text-gray-800 font-medium">{order.partnerCourierName}</p>
+                    </div>
+                  )}
+                  {order.partnerCharges && (
+                    <div>
+                      <p className="text-xs text-gray-400">Courier Charges</p>
+                      <p className="text-gray-800 font-medium">₹{order.partnerCharges.total.toFixed(2)}</p>
+                    </div>
+                  )}
+                  {order.routeCode && (
+                    <div>
+                      <p className="text-xs text-gray-400">Route Code</p>
+                      <p className="text-gray-800 font-medium">{order.routeCode}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-start gap-2">
+                  <AlertTriangle size={14} className="text-red-500 mt-0.5 shrink-0" />
+                  <p className="text-sm text-red-700">{order.dispatchError}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {order.orderType === 'international' ? (
             <OrderDetailInternational order={order} />
