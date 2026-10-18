@@ -105,6 +105,13 @@ export const API_ENDPOINTS = {
     TOGGLE_PINCODE: (key: string, pincode: string) => `/api/v1/admin/delivery-types/${key}/pincodes/${pincode}`,
     REMOVE_PINCODE: (key: string, pincode: string) => `/api/v1/admin/delivery-types/${key}/pincodes/${pincode}`,
   },
+  ADMIN_DELIVERY_PARTNERS: {
+    LIST:         '/api/v1/admin/delivery-partners',
+    CREATE:       '/api/v1/admin/delivery-partners',
+    UPDATE:       (id: string) => `/api/v1/admin/delivery-partners/${id}`,
+    TOGGLE:       (id: string) => `/api/v1/admin/delivery-partners/${id}/toggle`,
+    DELETE:       (id: string) => `/api/v1/admin/delivery-partners/${id}`,
+  },
   KYC: {
     SUBMIT: "/api/v1/kyc/submit",
     SAVE_DRAFT: "/api/v1/kyc/save-draft",
