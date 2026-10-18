@@ -11,11 +11,13 @@ export const API_ENDPOINTS = {
     ACCEPT_INVITE: "/api/v1/auth/accept-invite",
   },
   ADMIN_CLIENTS: {
+    CREATE: "/api/v1/admin/clients",
     INVITE: "/api/v1/admin/clients/invite",
     LIST: "/api/v1/admin/clients",
     EXPORT: "/api/v1/admin/clients/export",
     DETAIL: (id: string) => `/api/v1/admin/clients/${id}`,
     UPDATE_DELIVERY_TYPE: (id: string) => `/api/v1/admin/clients/${id}/delivery-type`,
+    UPDATE_STATUS: (id: string) => `/api/v1/admin/clients/${id}/status`,
     ASSIGN_RATE_CARD: (id: string) => `/api/v1/admin/clients/${id}/rate-card`,
     RESEND_INVITE: (id: string) => `/api/v1/admin/clients/${id}/resend-invite`,
   },

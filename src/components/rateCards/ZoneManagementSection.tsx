@@ -17,15 +17,16 @@ interface Props {
 }
 
 interface ZoneFormState {
-  name:          string;
-  label:         string;
-  states:        string[];
-  cityOverrides: string[];
-  surcharge:     boolean;
-  greenTax:      boolean;
+  name:             string;
+  label:            string;
+  states:           string[];
+  cityOverrides:    string[];
+  pincodeOverrides: string[];
+  surcharge:        boolean;
+  greenTax:         boolean;
 }
 
-const EMPTY_FORM: ZoneFormState = { name: '', label: '', states: [], cityOverrides: [], surcharge: false, greenTax: false };
+const EMPTY_FORM: ZoneFormState = { name: '', label: '', states: [], cityOverrides: [], pincodeOverrides: [], surcharge: false, greenTax: false };
 
 function useStates() {
   return useQuery({
@@ -43,17 +44,28 @@ function TagInput({
   values,
   onChange,
   placeholder,
+  validate,
+  validationError,
 }: {
   label: string;
   values: string[];
   onChange: (vals: string[]) => void;
   placeholder?: string;
+  validate?: (val: string) => boolean;
+  validationError?: string;
 }) {
   const [input, setInput] = useState('');
+  const [error, setError]  = useState('');
 
   const add = () => {
     const trimmed = input.trim();
-    if (!trimmed || values.includes(trimmed)) return;
+    if (!trimmed) return;
+    if (validate && !validate(trimmed)) {
+      setError(validationError ?? 'Invalid value');
+      return;
+    }
+    if (values.includes(trimmed)) { setInput(''); return; }
+    setError('');
     onChange([...values, trimmed]);
     setInput('');
   };
@@ -77,10 +89,10 @@ function TagInput({
         <input
           type="text"
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => { setInput(e.target.value); if (error) setError(''); }}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
           placeholder={placeholder}
-          className="flex-1 h-8 px-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
+          className={`flex-1 h-8 px-2.5 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand ${error ? 'border-red-400' : 'border-gray-200'}`}
         />
         <button
           type="button"
@@ -90,6 +102,7 @@ function TagInput({
           Add
         </button>
       </div>
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   );
 }
@@ -221,6 +234,15 @@ function ZoneForm({
         values={form.cityOverrides}
         onChange={vals => setForm(f => ({ ...f, cityOverrides: vals }))}
         placeholder="Type city name and press Add"
+      />
+
+      <TagInput
+        label="Pincode Overrides (highest priority)"
+        values={form.pincodeOverrides}
+        onChange={vals => setForm(f => ({ ...f, pincodeOverrides: vals }))}
+        placeholder="6-digit pincode, e.g. 110001"
+        validate={v => /^\d{6}$/.test(v)}
+        validationError="Enter a valid 6-digit pincode"
       />
 
       <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -364,7 +386,7 @@ export function ZoneManagementSection({ cardId, zones, onZonesChange }: Props) {
           <div key={zone.name}>
             {editingZone === zone.name ? (
               <ZoneForm
-                initial={{ name: zone.name, label: zone.label, states: zone.states, cityOverrides: zone.cityOverrides, surcharge: zone.surcharge, greenTax: zone.greenTax ?? false }}
+                initial={{ name: zone.name, label: zone.label, states: zone.states, cityOverrides: zone.cityOverrides, pincodeOverrides: zone.pincodeOverrides ?? [], surcharge: zone.surcharge, greenTax: zone.greenTax ?? false }}
                 states={allStates}
                 onSave={(data) => updateMutation.mutate({ zoneName: zone.name, data })}
                 onCancel={() => setEditingZone(null)}
@@ -401,7 +423,13 @@ export function ZoneManagementSection({ cardId, zones, onZonesChange }: Props) {
                         {zone.cityOverrides.length > 3 && ` +${zone.cityOverrides.length - 3} more`}
                       </span>
                     )}
-                    {zone.states.length === 0 && zone.cityOverrides.length === 0 && (
+                    {(zone.pincodeOverrides?.length ?? 0) > 0 && (
+                      <span className="text-gray-400">
+                        Pincodes: {zone.pincodeOverrides.slice(0, 3).join(', ')}
+                        {zone.pincodeOverrides.length > 3 && ` +${zone.pincodeOverrides.length - 3} more`}
+                      </span>
+                    )}
+                    {zone.states.length === 0 && zone.cityOverrides.length === 0 && !zone.pincodeOverrides?.length && (
                       <span className="text-gray-300 italic">No states or overrides configured</span>
                     )}
                   </div>

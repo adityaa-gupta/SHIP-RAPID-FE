@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Package,
   MapPin,
-  Globe,
   User,
   FileText,
   Settings,
@@ -24,7 +23,6 @@ const NAV_ITEMS = [
   { label: 'Dashboard', href: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard, exact: true },
   { label: 'Orders', href: ROUTES.CLIENT_ORDERS, icon: Package },
   { label: 'Track Shipment', href: ROUTES.CLIENT_TRACK, icon: MapPin },
-  { label: 'Intl Rates', href: ROUTES.CLIENT_INTL_RATES, icon: Globe },
   { label: 'Profile', href: ROUTES.CLIENT_PROFILE, icon: User },
   { label: 'KYC Verification', href: ROUTES.KYC, icon: FileText },
   { label: 'Settings', href: ROUTES.CLIENT_SETTINGS, icon: Settings },
@@ -34,7 +32,6 @@ const PAGE_LABELS: Record<string, string> = {
   [ROUTES.CLIENT_DASHBOARD]: 'Dashboard',
   [ROUTES.CLIENT_ORDERS]: 'Orders',
   [ROUTES.CLIENT_TRACK]: 'Track Shipment',
-  [ROUTES.CLIENT_INTL_RATES]: 'International Rates',
   [ROUTES.CLIENT_PROFILE]: 'Profile',
   [ROUTES.KYC]: 'KYC Verification',
   [ROUTES.CLIENT_SETTINGS]: 'Settings',
@@ -60,6 +57,20 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       authService.getMe().then(({ user: fresh }) => setUser(fresh)).catch(() => {})
     );
   }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Status guard: fires on mount and whenever getMe() refreshes user data.
+  // Inactive → clear session + redirect to login; pending/rejected/on_hold → redirect to KYC.
+  useEffect(() => {
+    if (!hydrated || !user || user.role !== 'end_client') return;
+    if (user.status === 'inactive') {
+      clearAuth();
+      router.replace(ROUTES.LOGIN);
+      return;
+    }
+    if (user.status !== 'approved' && pathname !== ROUTES.KYC) {
+      router.replace(ROUTES.KYC);
+    }
+  }, [hydrated, user?.status, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Close sidebar on route change (mobile)
   useEffect(() => { setSidebarOpen(false); }, [pathname]);

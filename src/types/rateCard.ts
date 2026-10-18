@@ -13,12 +13,13 @@ export const B2B_ZONES = ['C1', 'C2', 'E1', 'E2', 'N1', 'N2', 'N3', 'NE1', 'NE2'
 export type B2bZone = (typeof B2B_ZONES)[number];
 
 export interface RateCardZone {
-  name:          string;
-  label:         string;
-  states:        string[];
-  cityOverrides: string[];
-  surcharge:     boolean;
-  greenTax?:     boolean;
+  name:             string;
+  label:            string;
+  states:           string[];
+  cityOverrides:    string[];
+  pincodeOverrides: string[];
+  surcharge:        boolean;
+  greenTax?:        boolean;
 }
 
 export interface RateCard {

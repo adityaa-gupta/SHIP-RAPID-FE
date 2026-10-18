@@ -66,7 +66,7 @@ export function OrderFormFields({
     onServiceabilityChange?.(pickupServiceable && deliveryServiceable);
   }, [pickupServiceable, deliveryServiceable, onServiceabilityChange]);
 
-  // Live freight estimate — debounced
+  // Live freight estimate — admin only (hidden from client panel)
   const pickupPincode   = watch('pickup.pincode') as string | undefined;
   const deliveryPincode = watch('recipient.address.pincode') as string | undefined;
   const weightGrams     = watch('package.weightGrams') as number | undefined;
@@ -76,6 +76,8 @@ export function OrderFormFields({
 
 
   useEffect(() => {
+    if (!isAdmin) return; // estimate only shown in admin panel
+
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     const ready =
@@ -454,8 +456,8 @@ export function OrderFormFields({
         )}
       </div>
 
-      {/* Freight Estimate Callout */}
-      {(estimating || estimate) && (
+      {/* Freight Estimate Callout — admin only */}
+      {isAdmin && (estimating || estimate) && (
         <div className="rounded-xl border border-brand/20 bg-brand-light p-4">
           <div className="flex items-center gap-2 mb-3">
             <Package size={15} className="text-brand" />

@@ -12,11 +12,12 @@ import {
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import type { MultiSelectOption } from "@/components/ui/MultiSelectDropdown";
 import { toast } from "sonner";
-import { listClients, resendInvite } from "@/services/clientService";
+import { listClients, resendInvite, updateClientStatus } from "@/services/clientService";
 import { downloadCsv } from "@/utils/downloadCsv";
 import { API_ENDPOINTS } from "@/constants/apiEndpoints";
 import { ROUTES } from "@/constants/routes";
 import { InviteClientModal } from "./InviteClientModal";
+import { CreateClientModal } from "./CreateClientModal";
 import { PlaceOrderModal } from "../orders/PlaceOrderModal";
 import { ClientActivityModal } from "./ClientActivityModal";
 
@@ -59,9 +60,10 @@ interface ActionsMenuProps {
   onViewActivity: () => void;
   onResendInvite: () => void;
   onViewDetails: () => void;
+  onToggleDisable: () => void;
 }
 
-function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails }: ActionsMenuProps) {
+function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails, onToggleDisable }: ActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -140,6 +142,17 @@ function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, on
             <Activity size={14} />
             View Activity
           </button>
+          {status !== 'invited' && (
+            <>
+              <div className="my-1 border-t border-gray-100" />
+              <button
+                onClick={() => { onToggleDisable(); setOpen(false); }}
+                className={`flex items-center gap-2 w-full px-3 py-2 text-sm ${status === 'inactive' ? 'text-green-700 hover:bg-green-50' : 'text-red-600 hover:bg-red-50'}`}
+              >
+                {status === 'inactive' ? 'Enable Account' : 'Disable Account'}
+              </button>
+            </>
+          )}
         </div>,
         document.body,
       )}
@@ -156,6 +169,7 @@ export default function AdminEndClientsPage() {
   const [sort, setSort] = useState<"desc" | "asc">("desc");
   const [page, setPage] = useState(1);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [orderTarget, setOrderTarget] = useState<{ id: string; name: string; status: string } | null>(null);
   const [activityTarget, setActivityTarget] = useState<{ id: string; name: string } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -201,6 +215,18 @@ export default function AdminEndClientsPage() {
     onError: () => toast.error("Failed to resend invite"),
   });
 
+  const disableMutation = useMutation({
+    mutationFn: ({ clientId, currentStatus, kycStatus }: { clientId: string; currentStatus: string; kycStatus: string | null }) =>
+      updateClientStatus(clientId, currentStatus === 'inactive'
+        ? (kycStatus === 'approved' ? 'approved' : 'pending')
+        : 'inactive'),
+    onSuccess: (_, { currentStatus }) => {
+      toast.success(currentStatus === 'inactive' ? 'Account enabled' : 'Account disabled');
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+    onError: () => toast.error('Failed to update account status'),
+  });
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSearch(searchInput);
@@ -232,6 +258,7 @@ export default function AdminEndClientsPage() {
     { label: "Approved", value: "approved" },
     { label: "On Hold", value: "on_hold" },
     { label: "Rejected", value: "rejected" },
+    { label: "Inactive", value: "inactive" },
   ];
 
   return (
@@ -253,6 +280,13 @@ export default function AdminEndClientsPage() {
             {exporting ? "Exporting…" : "Export CSV"}
           </button>
           <button
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-2 px-4 h-9 text-sm font-medium border border-brand text-brand bg-white rounded-lg hover:bg-orange-50 transition-colors"
+          >
+            <UserPlus size={15} />
+            Create Account
+          </button>
+          <button
             onClick={() => setShowInviteModal(true)}
             className="flex items-center gap-2 px-4 h-9 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
           >
@@ -264,6 +298,9 @@ export default function AdminEndClientsPage() {
 
       {showInviteModal && (
         <InviteClientModal onClose={() => setShowInviteModal(false)} />
+      )}
+      {showCreateModal && (
+        <CreateClientModal onClose={() => setShowCreateModal(false)} />
       )}
       {orderTarget && (
         <PlaceOrderModal
@@ -407,6 +444,7 @@ export default function AdminEndClientsPage() {
                       onPlaceOrder={() => setOrderTarget({ id: client.id, name: client.name ?? client.email, status: client.status })}
                       onViewActivity={() => setActivityTarget({ id: client.id, name: client.name ?? client.email })}
                       onResendInvite={() => resendMutation.mutate(client.id)}
+                      onToggleDisable={() => disableMutation.mutate({ clientId: client.id, currentStatus: client.status, kycStatus: client.kycStatus })}
                     />
                   </td>
                 </tr>

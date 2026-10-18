@@ -2,8 +2,18 @@ import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import type { Client } from '@/types/client';
 
+export async function createClient(data: { name: string; email: string; mobile: string; password: string }): Promise<Client> {
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.CREATE, data);
+  return res.data.data.client;
+}
+
 export async function inviteClient(data: { name: string; email: string }): Promise<Client> {
   const res = await apiClient.post(API_ENDPOINTS.ADMIN_CLIENTS.INVITE, data);
+  return res.data.data.client;
+}
+
+export async function updateClientStatus(clientId: string, status: string): Promise<Client> {
+  const res = await apiClient.patch(API_ENDPOINTS.ADMIN_CLIENTS.UPDATE_STATUS(clientId), { status });
   return res.data.data.client;
 }
 

@@ -10,60 +10,103 @@ import { bulkUploadOrders, adminBulkUploadOrders, type BulkUploadResult, type Bu
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 
-// Column definitions — matches Order_Creation_Fields sheet exactly
-const COLUMNS = [
-  // Metadata
-  { key: 'delivery_type',        label: 'Delivery Type',      required: true  },
-  { key: 'sku',                  label: 'SKU',                required: false },
-  { key: 'channel_name',         label: 'Channel Name',       required: false },
-  { key: 'shipment_type',        label: 'Shipment Type',      required: false },
-  // Pickup / consignor
-  { key: 'pickup_company_name',  label: 'Company Name',       required: false },
-  { key: 'pickup_phone',         label: 'Contact No.',        required: false },
-  { key: 'pickup_email',         label: 'Email ID',           required: false },
-  { key: 'pickup_line1',         label: 'Pickup Address',     required: true  },
-  { key: 'pickup_line2',         label: 'Pickup Addr. 2',     required: false },
-  { key: 'pickup_pincode',       label: 'Origin Pincode',     required: true  },
-  { key: 'pickup_city',          label: 'Origin City',        required: true  },
-  { key: 'pickup_state',         label: 'Origin State',       required: true  },
-  { key: 'pickup_country',       label: 'Origin Country',     required: false },
-  // Consignee / recipient
-  { key: 'recipient_name',       label: 'Consignee Name',     required: true  },
-  { key: 'recipient_phone',      label: 'Consignee Contact',  required: true  },
-  // Delivery address
-  { key: 'address_line1',        label: 'Delivery Address',   required: true  },
-  { key: 'address_line2',        label: 'Delivery Addr. 2',   required: false },
-  { key: 'pincode',              label: 'Dest. Zipcode',      required: true  },
-  { key: 'city',                 label: 'Dest. City',         required: true  },
-  { key: 'state',                label: 'Dest. State',        required: true  },
-  { key: 'country',              label: 'Dest. Country',      required: false },
-  // Package
-  { key: 'weight_grams',         label: 'Dead Wt (g)',        required: true  },
-  { key: 'length_cm',            label: 'Length (cm)',        required: false },
-  { key: 'width_cm',             label: 'Width (cm)',         required: false },
-  { key: 'height_cm',            label: 'Height (cm)',        required: false },
-  { key: 'no_of_boxes',          label: 'No. of Boxes',       required: false },
-  // Payment
-  { key: 'payment_mode',         label: 'Mode of Payment',    required: true  },
-  { key: 'product_value',        label: 'Product Value (₹)',  required: true  },
-  { key: 'cod_amount',           label: 'COD Value (₹)',      required: false },
-  // Product
-  { key: 'description',          label: 'Product Desc.',      required: false },
-  { key: 'description2',         label: 'Product Desc. 2',    required: false },
-  { key: 'hsn_code',             label: 'HSN Code',           required: false },
-  { key: 'product_category',     label: 'Product Category',   required: false },
-  { key: 'unit_of_product',      label: 'Unit of Product',    required: false },
-  // International
-  { key: 'csb_type',             label: 'CSB Type',           required: false },
+type ColDef = { key: string; label: string; required: boolean };
+type BulkVertical = 'b2b' | 'b2c' | 'international';
+
+const COMMON_PICKUP: ColDef[] = [
+  { key: 'pickup_company_name', label: 'Company Name',    required: false },
+  { key: 'pickup_phone',        label: 'Contact No.',     required: false },
+  { key: 'pickup_email',        label: 'Email ID',        required: false },
+  { key: 'pickup_line1',        label: 'Pickup Address',  required: true  },
+  { key: 'pickup_line2',        label: 'Pickup Addr. 2',  required: false },
+  { key: 'pickup_pincode',      label: 'Origin Pincode',  required: true  },
+  { key: 'pickup_city',         label: 'Origin City',     required: true  },
+  { key: 'pickup_state',        label: 'Origin State',    required: true  },
+  { key: 'pickup_country',      label: 'Origin Country',  required: false },
 ];
 
-const HEADERS = COLUMNS.map((c) => c.key);
+const COMMON_DELIVERY: ColDef[] = [
+  { key: 'recipient_name',  label: 'Consignee Name',    required: true  },
+  { key: 'recipient_phone', label: 'Consignee Contact', required: true  },
+  { key: 'address_line1',   label: 'Delivery Address',  required: true  },
+  { key: 'address_line2',   label: 'Delivery Addr. 2',  required: false },
+  { key: 'pincode',         label: 'Dest. Zipcode',     required: true  },
+  { key: 'city',            label: 'Dest. City',        required: true  },
+  { key: 'state',           label: 'Dest. State',       required: true  },
+  { key: 'country',         label: 'Dest. Country',     required: false },
+];
 
-// Sample rows matching Order_Creation_Fields column format
-const SAMPLE_ROWS = [
-  {
+const COMMON_PACKAGE: ColDef[] = [
+  { key: 'weight_grams', label: 'Dead Wt (g)',   required: true  },
+  { key: 'length_cm',    label: 'Length (cm)',   required: true  },
+  { key: 'width_cm',     label: 'Width (cm)',    required: true  },
+  { key: 'height_cm',    label: 'Height (cm)',   required: true  },
+  { key: 'no_of_boxes',  label: 'No. of Boxes',  required: false },
+];
+
+const COMMON_PAYMENT: ColDef[] = [
+  { key: 'payment_mode',   label: 'Mode of Payment',   required: true  },
+  { key: 'product_value',  label: 'Product Value (₹)', required: true  },
+  { key: 'cod_amount',     label: 'COD Value (₹)',     required: false },
+];
+
+const COMMON_PRODUCT: ColDef[] = [
+  { key: 'description',      label: 'Product Desc.',    required: false },
+  { key: 'description2',     label: 'Product Desc. 2',  required: false },
+  { key: 'hsn_code',         label: 'HSN Code',         required: false },
+  { key: 'product_category', label: 'Product Category', required: false },
+  { key: 'unit_of_product',  label: 'Unit of Product',  required: false },
+];
+
+// For international, country fields are required — override the shared defaults.
+const INTL_PICKUP: ColDef[] = COMMON_PICKUP.map(c =>
+  c.key === 'pickup_country' ? { ...c, required: true } : c,
+);
+const INTL_DELIVERY: ColDef[] = COMMON_DELIVERY.map(c =>
+  c.key === 'country' ? { ...c, required: true } : c,
+);
+
+const COLUMNS_BY_VERTICAL: Record<BulkVertical, ColDef[]> = {
+  b2b: [
+    { key: 'delivery_type', label: 'Delivery Type', required: true  },
+    { key: 'sku',           label: 'SKU',           required: false },
+    { key: 'channel_name',  label: 'Channel Name',  required: false },
+    // shipment_type omitted — B2B is forward-only
+    ...COMMON_PICKUP,
+    ...COMMON_DELIVERY,
+    ...COMMON_PACKAGE,
+    ...COMMON_PAYMENT,
+    ...COMMON_PRODUCT,
+  ],
+  b2c: [
+    { key: 'delivery_type', label: 'Delivery Type', required: true  },
+    { key: 'sku',           label: 'SKU',           required: false },
+    { key: 'channel_name',  label: 'Channel Name',  required: false },
+    { key: 'shipment_type', label: 'Shipment Type', required: false },
+    ...COMMON_PICKUP,
+    ...COMMON_DELIVERY,
+    ...COMMON_PACKAGE,
+    ...COMMON_PAYMENT,
+    ...COMMON_PRODUCT,
+  ],
+  international: [
+    { key: 'delivery_type', label: 'Delivery Type', required: true  },
+    { key: 'sku',           label: 'SKU',           required: false },
+    { key: 'channel_name',  label: 'Channel Name',  required: false },
+    { key: 'shipment_type', label: 'Shipment Type', required: false },
+    ...INTL_PICKUP,
+    ...INTL_DELIVERY,
+    ...COMMON_PACKAGE,
+    ...COMMON_PAYMENT,
+    ...COMMON_PRODUCT,
+    { key: 'csb_type', label: 'CSB Type', required: true },
+  ],
+};
+
+const SAMPLE_ROW_BY_VERTICAL: Record<BulkVertical, Record<string, unknown>> = {
+  b2b: {
     delivery_type: 'b2b',
-    sku: 'MOB-001', channel_name: 'Shopify', shipment_type: 'forward',
+    sku: 'MOB-001', channel_name: 'Shopify',
     pickup_company_name: 'ABC Traders', pickup_phone: '9988776655', pickup_email: 'dispatch@abctraders.com',
     pickup_line1: '10, Warehouse Road', pickup_line2: 'Industrial Area',
     pickup_pincode: '400001', pickup_city: 'Mumbai', pickup_state: 'Maharashtra', pickup_country: 'India',
@@ -72,11 +115,10 @@ const SAMPLE_ROWS = [
     pincode: '560001', city: 'Bengaluru', state: 'Karnataka', country: 'India',
     weight_grams: 500, length_cm: 20, width_cm: 15, height_cm: 10, no_of_boxes: 1,
     payment_mode: 'prepaid', product_value: 1299, cod_amount: 0,
-    description: 'Mobile phone', description2: '',
-    hsn_code: '8517', product_category: 'Electronics', unit_of_product: 1,
-    csb_type: '',
+    description: 'Mobile phone', description2: '', hsn_code: '8517',
+    product_category: 'Electronics', unit_of_product: 1,
   },
-  {
+  b2c: {
     delivery_type: 'b2c',
     sku: 'CLT-202', channel_name: 'Manual', shipment_type: 'forward',
     pickup_company_name: 'XYZ Fashion', pickup_phone: '9911223344', pickup_email: '',
@@ -85,20 +127,43 @@ const SAMPLE_ROWS = [
     recipient_name: 'Priya Gupta', recipient_phone: '9123456789',
     address_line1: '12, Lajpat Nagar Market', address_line2: 'Block C, 2nd Floor',
     pincode: '110024', city: 'New Delhi', state: 'Delhi', country: 'India',
-    weight_grams: 1200, length_cm: 0, width_cm: 0, height_cm: 0, no_of_boxes: 2,
+    weight_grams: 1200, length_cm: 30, width_cm: 20, height_cm: 5, no_of_boxes: 2,
     payment_mode: 'cod', product_value: 850, cod_amount: 850,
-    description: 'Clothing', description2: '',
-    hsn_code: '6204', product_category: 'Apparel', unit_of_product: 3,
-    csb_type: '',  // leave blank for domestic; use CSB-4 or CSB-5 for international only
+    description: 'Clothing', description2: '', hsn_code: '6204',
+    product_category: 'Apparel', unit_of_product: 3,
   },
-];
+  international: {
+    delivery_type: 'international',
+    sku: 'EXP-101', channel_name: 'Website', shipment_type: 'forward',
+    pickup_company_name: 'Global Exports Pvt Ltd', pickup_phone: '9800011122', pickup_email: 'exports@globalco.com',
+    pickup_line1: '42, Export Zone', pickup_line2: 'SEEPZ',
+    pickup_pincode: '400096', pickup_city: 'Mumbai', pickup_state: 'Maharashtra', pickup_country: 'India',
+    recipient_name: 'John Smith', recipient_phone: '+14155551234',
+    address_line1: '350 5th Avenue', address_line2: 'Suite 100',
+    pincode: '10118', city: 'New York', state: 'New York', country: 'US',
+    weight_grams: 800, length_cm: 25, width_cm: 15, height_cm: 10, no_of_boxes: 1,
+    payment_mode: 'prepaid', product_value: 4500, cod_amount: 0,
+    description: 'Handicraft item', description2: '', hsn_code: '4420',
+    product_category: 'Handicrafts', unit_of_product: 1,
+    csb_type: 'CSB-4',
+  },
+};
 
-function downloadSample() {
-  const ws = XLSX.utils.json_to_sheet(SAMPLE_ROWS, { header: HEADERS });
-  ws['!cols'] = HEADERS.map(() => ({ wch: 22 }));
+const VERTICAL_LABELS: Record<BulkVertical, string> = {
+  b2b:           'B2B',
+  b2c:           'B2C',
+  international: 'International',
+};
+
+function downloadSample(vertical: BulkVertical) {
+  const cols = COLUMNS_BY_VERTICAL[vertical];
+  const headers = cols.map((c) => c.key);
+  const rows = [SAMPLE_ROW_BY_VERTICAL[vertical]];
+  const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+  ws['!cols'] = headers.map(() => ({ wch: 22 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Orders');
-  XLSX.writeFile(wb, 'bulk_orders_sample.xlsx');
+  XLSX.writeFile(wb, `bulk_orders_${vertical}_sample.xlsx`);
 }
 
 const INVOICE_HEADERS = [
@@ -146,6 +211,7 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
   const [clientSearch, setClientSearch] = useState('');
   const [selectedClientId, setSelectedClientId] = useState(preselectedClientId ?? '');
   const [result, setResult] = useState<BulkUploadResult | null>(null);
+  const [selectedVertical, setSelectedVertical] = useState<BulkVertical>('b2b');
 
   const { data: clientsData } = useQuery({
     queryKey: ['clients-for-bulk'],
@@ -177,7 +243,7 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
     onError: (err) => toast.error(extractApiError(err)),
   });
 
-  const handleFile = useCallback((f: File) => {
+  const handleFile = useCallback((f: File, vertical: BulkVertical) => {
     if (!f.name.match(/\.(xlsx|xls|csv|numbers)$/i)) {
       toast.error('Only .xlsx, .xls, .csv or .numbers files are allowed');
       return;
@@ -188,14 +254,30 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
     }
     setFile(f);
     setResult(null);
+    // Warn if the first data row's delivery_type doesn't match the selected vertical
+    if (f.name.match(/\.(xlsx|xls)$/i)) {
+      f.arrayBuffer().then(buf => {
+        try {
+          const wb = XLSX.read(buf);
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
+          if (rows.length > 0) {
+            const dt = String(rows[0]['delivery_type'] ?? '');
+            if (dt && dt !== vertical) {
+              toast.warning(`File rows have delivery_type "${dt}" but the "${VERTICAL_LABELS[vertical]}" tab is selected — make sure this is intentional.`);
+            }
+          }
+        } catch { /* ignore parse errors — backend validates */ }
+      });
+    }
   }, []);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
     const dropped = e.dataTransfer.files[0];
-    if (dropped) handleFile(dropped);
-  }, [handleFile]);
+    if (dropped) handleFile(dropped, selectedVertical);
+  }, [handleFile, selectedVertical]);
 
   const canSubmit = file && (mode === 'client' || selectedClientId);
 
@@ -210,14 +292,35 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
         </div>
 
         <div className="flex-1 px-6 py-5 space-y-5">
+          {/* Vertical selector */}
+          <div>
+            <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Delivery Type</p>
+            <div className="flex gap-2">
+              {(Object.keys(VERTICAL_LABELS) as BulkVertical[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => { setSelectedVertical(v); setFile(null); setResult(null); }}
+                  className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
+                    selectedVertical === v
+                      ? 'bg-brand text-white border-brand'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-brand hover:text-brand'
+                  }`}
+                >
+                  {VERTICAL_LABELS[v]}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Sample download */}
           <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-100 rounded-lg">
             <div className="flex items-center gap-2 text-sm text-blue-700">
               <FileSpreadsheet size={16} className="flex-shrink-0" />
-              <span>Download the sample file to see the required column format.</span>
+              <span>Download the {VERTICAL_LABELS[selectedVertical]} sample template.</span>
             </div>
             <button
-              onClick={downloadSample}
+              onClick={() => downloadSample(selectedVertical)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors flex-shrink-0"
             >
               <Download size={13} />
@@ -227,9 +330,9 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
 
           {/* Column reference */}
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Required columns</p>
+            <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Columns — {VERTICAL_LABELS[selectedVertical]}</p>
             <div className="flex flex-wrap gap-1.5">
-              {COLUMNS.map((col) => (
+              {COLUMNS_BY_VERTICAL[selectedVertical].map((col) => (
                 <span
                   key={col.key}
                   className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-xs font-medium ${
@@ -295,7 +398,7 @@ export function BulkUploadModal({ mode, preselectedClientId, preselectedClientNa
                 ref={fileInputRef}
                 type="file"
                 className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f, selectedVertical); }}
               />
               {file ? (
                 <>

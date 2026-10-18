@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,7 +19,6 @@ import { usePincodeAutofill } from "@/hooks/usePincodeAutofill";
 import { useAuthStore } from "@/store/authStore";
 import { kycService } from "@/services/kycService";
 import { extractApiError } from "@/utils/apiError";
-import { ROUTES } from "@/constants/routes";
 import {
   REQUIRED_DOCS,
   OPTIONAL_DOCS,
@@ -35,6 +33,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 
 // ─── Zod schema for text fields ──────────────────────────────────────────────
 const kycSchema = z.object({
+  mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
   addressLine1: z.string().min(1, "Address is required"),
   addressLine2: z.string().optional(),
   addressCity: z.string().min(1, "City is required"),
@@ -259,7 +258,6 @@ function ApprovedView({ kyc }: { kyc: Kyc }) {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function KycPage() {
-  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
 
@@ -286,11 +284,13 @@ export default function KycPage() {
   const form = useForm<KycFormValues>({
     resolver: zodResolver(kycSchema),
     defaultValues: {
+      mobile: user?.mobile ?? "",
       addressCountry: "India",
       businessType: "domestic_individual",
     },
     values: kyc
       ? {
+          mobile: kyc.mobile ?? user?.mobile ?? "",
           addressLine1: kyc.address.line1,
           addressLine2: kyc.address.line2 ?? "",
           addressCity: kyc.address.city,
@@ -347,12 +347,6 @@ export default function KycPage() {
   };
 
   const onSubmit = async (data: KycFormValues, isDraft: boolean = false) => {
-    if (!isDraft && (!user?.name || !user?.mobile)) {
-      toast.error("Please set your name and mobile number in Profile first.");
-      router.push(ROUTES.CLIENT_PROFILE);
-      return;
-    }
-
     if (isDraft) setSavingDraft(true);
     else setSubmitting(true);
 
@@ -466,22 +460,6 @@ export default function KycPage() {
         </div>
       </div>
 
-      {/* Profile incomplete warning */}
-      {(!user.name || !user.mobile) && (
-        <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm">
-          <AlertCircle size={16} className="shrink-0" />
-          <span>
-            Please set your name and mobile number in{" "}
-            <button
-              onClick={() => router.push(ROUTES.CLIENT_PROFILE)}
-              className="font-medium underline"
-            >
-              Profile
-            </button>{" "}
-            before submitting KYC.
-          </span>
-        </div>
-      )}
 
       {/* Review note for rejected/on_hold */}
       {kyc?.reviewNote &&
@@ -590,10 +568,14 @@ export default function KycPage() {
                 value={user.name || "Not set — go to Profile"}
                 note="Managed in Profile."
               />
-              <ReadOnlyField
-                label="Mobile"
-                value={user.mobile || "Not set — go to Profile"}
-                note="Managed in Profile."
+              <Input
+                label="Mobile *"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="10-digit mobile number"
+                error={errors.mobile?.message}
+                {...register("mobile")}
               />
               {alternateMobiles.map((mob, i) => (
                 <div key={i} className="flex items-end gap-2">
