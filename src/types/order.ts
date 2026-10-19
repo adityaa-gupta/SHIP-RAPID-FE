@@ -150,6 +150,7 @@ export interface Order {
   placedByAdmin: boolean;
   notes?: string | null;
   client?: { name: string | null; email: string };
+  clientDeliveryType?: 'auto' | 'manual' | null;
   createdAt: string;
 }
 

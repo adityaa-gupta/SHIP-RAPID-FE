@@ -97,7 +97,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
           <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
             {formatStatus(order.status)}
           </span>
-          {order.orderType !== 'international' && !order.awb && order.status !== 'CANCELLED' && (
+          {order.orderType !== 'international' && !order.awb && order.status !== 'CANCELLED' && order.clientDeliveryType !== 'manual' && (
             <Button
               variant="outline"
               loading={dispatchMutation.isPending}
