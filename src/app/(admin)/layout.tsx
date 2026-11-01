@@ -110,7 +110,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
-  if (!hydrated || !user || user.role !== 'admin') return null;
+  if (!hydrated) return <div className="flex h-screen items-center justify-center bg-gray-100"><div className="h-8 w-8 rounded-full border-4 border-brand border-t-transparent animate-spin" /></div>;
+  if (!user || user.role !== 'admin') return null;
 
   const handleLogout = async () => {
     try {

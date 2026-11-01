@@ -75,7 +75,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // Close sidebar on route change (mobile)
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
-  if (!hydrated || !user || user.role !== 'end_client') return null;
+  if (!hydrated) return <div className="flex h-screen items-center justify-center bg-gray-100"><div className="h-8 w-8 rounded-full border-4 border-brand border-t-transparent animate-spin" /></div>;
+  if (!user || user.role !== 'end_client') return null;
 
   const pageLabel =
     PAGE_LABELS[pathname] ??

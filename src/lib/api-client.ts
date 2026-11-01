@@ -73,8 +73,10 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Attempt to refresh
-        const res = await axios.post(`${BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {}, { withCredentials: true });
+        // Attempt to refresh — use a plain axios call with explicit base URL so
+        // this never goes through our own response interceptor (avoids infinite loop).
+        // Generous timeout: BE may be cold-starting (Render free tier sleeps after idle).
+        const res = await axios.post(`${BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`, {}, { withCredentials: true, timeout: 35000 });
         
         const newAccessToken = res.data.data.accessToken;
 
