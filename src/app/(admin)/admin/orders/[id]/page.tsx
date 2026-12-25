@@ -193,7 +193,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
             <div className="flex items-start gap-2 border border-amber-200 bg-amber-50 rounded-xl p-4">
               <AlertTriangle size={14} className="text-amber-600 mt-0.5 shrink-0" />
               <p className="text-sm text-amber-800">
-                An unshipped copy of this order is still on Boxd (order ID {order.leftoverBoxdOrderId}). Cancel it in the Boxd dashboard so it isn&apos;t shipped by mistake.
+                An unshipped copy of this order may still be on Boxd (order ID {order.leftoverBoxdOrderId}). Cancel it in the Boxd dashboard so it isn&apos;t shipped by mistake.
               </p>
             </div>
           )}
