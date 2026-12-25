@@ -62,15 +62,43 @@ export async function adminGetOrderById(id: string): Promise<OrderWithTracking> 
 
 export async function adminUpdateOrderStatus(
   id: string,
-  payload: { status: OrderStatus; note: string },
+  payload: { status: OrderStatus; note: string; skipCourier?: boolean },
 ): Promise<OrderWithTracking> {
   const res = await apiClient.patch(API_ENDPOINTS.ADMIN_ORDERS.UPDATE_STATUS(id), payload);
   return { order: res.data.data.order, tracking: res.data.data.tracking };
 }
 
-export async function adminDispatchOrder(id: string): Promise<Order> {
-  const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.DISPATCH(id));
+export interface DispatchCourier {
+  courierId:    number;
+  courierName:  string;
+  totalCharges: number;
+}
+
+export interface DispatchOption {
+  partnerId: string;
+  name:      string;
+  code:      string;
+  available: boolean;
+  reason:    string | null;
+  couriers:  DispatchCourier[]; // cheapest first; empty when the partner has no rate API
+}
+
+export async function adminGetDispatchOptions(id: string): Promise<DispatchOption[]> {
+  const res = await apiClient.get(API_ENDPOINTS.ADMIN_ORDERS.DISPATCH_OPTIONS(id));
+  return res.data.data.partners;
+}
+
+export async function adminDispatchOrder(
+  id: string,
+  choice: { partnerId: string; courierId?: number | null },
+): Promise<Order> {
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.DISPATCH(id), choice);
   return res.data.data.order;
+}
+
+export async function adminRefreshTracking(id: string): Promise<{ newEvents: number; statusChanged: boolean }> {
+  const res = await apiClient.post(API_ENDPOINTS.ADMIN_ORDERS.REFRESH_TRACKING(id));
+  return res.data.data;
 }
 
 // ── International booking ─────────────────────────────────────────────────

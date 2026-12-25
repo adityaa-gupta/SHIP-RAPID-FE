@@ -13,16 +13,19 @@ import { ORDER_STATUSES as STATUS_OPTIONS, formatStatus } from '@/constants/orde
 interface Props {
   orderId:       string;
   currentStatus: OrderStatus;
+  awb?:          string | null;
   onClose:       () => void;
 }
 
-export function StatusUpdateModal({ orderId, currentStatus, onClose }: Props) {
+export function StatusUpdateModal({ orderId, currentStatus, awb, onClose }: Props) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<OrderStatus>(currentStatus);
   const [note, setNote]     = useState('');
+  const [skipCourier, setSkipCourier] = useState(false);
+  const cancelsShipment = status === 'CANCELLED' && !!awb && status !== currentStatus;
 
   const mutation = useMutation({
-    mutationFn: () => adminUpdateOrderStatus(orderId, { status, note: note.trim() }),
+    mutationFn: () => adminUpdateOrderStatus(orderId, { status, note: note.trim(), ...(cancelsShipment && skipCourier ? { skipCourier } : {}) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-order', orderId] });
       toast.success('Order status updated');
@@ -67,6 +70,20 @@ export function StatusUpdateModal({ orderId, currentStatus, onClose }: Props) {
               <p className="mt-1 text-xs text-amber-600">Order is already in this status.</p>
             )}
           </div>
+
+          {cancelsShipment && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
+              <p className="text-xs text-amber-800">
+                {skipCourier
+                  ? 'The courier will not be contacted. Only the status here changes.'
+                  : `This also cancels shipment ${awb} with the courier. If it was already picked up, it is sent back.`}
+              </p>
+              <label className="flex items-center gap-2 text-xs text-gray-700">
+                <input type="checkbox" checked={skipCourier} onChange={(e) => setSkipCourier(e.target.checked)} />
+                Already cancelled with the courier
+              </label>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">

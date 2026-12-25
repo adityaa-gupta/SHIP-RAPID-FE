@@ -2,18 +2,22 @@
 
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil, Truck, AlertTriangle, Send } from 'lucide-react';
-import { adminGetOrderById, adminDispatchOrder } from '@/services/orderService';
+import { ChevronLeft, MapPin, Package as PackageIcon, AlertCircle, Pencil, Truck, AlertTriangle, Send, RefreshCw } from 'lucide-react';
+import { adminGetOrderById, adminRefreshTracking } from '@/services/orderService';
+import { extractApiError } from '@/utils/apiError';
 import { OrderStatusTimeline } from '@/components/orders/OrderStatusTimeline';
 import { OrderDetailInternational } from '@/components/orders/OrderDetailInternational';
 import { StatusUpdateModal } from '@/components/orders/StatusUpdateModal';
+import { SendToPartnerModal } from '@/components/orders/SendToPartnerModal';
 import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
-import { extractApiError } from '@/utils/apiError';
 import type { OrderStatus } from '@/types/order';
 import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
+
+// Finished orders can't be sent to a partner or tracked any further.
+const CLOSED_STATUSES: OrderStatus[] = ['CANCELLED', 'DELIVERED', 'RETURNED_TO_ORIGIN'];
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -23,19 +27,19 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const router = useRouter();
   const [showStatusModal, setShowStatusModal] = useState(false);
-
-  const qc = useQueryClient();
+  const [showSendModal, setShowSendModal] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin-order', id],
     queryFn:  () => adminGetOrderById(id),
   });
 
-  const dispatchMutation = useMutation({
-    mutationFn: () => adminDispatchOrder(id),
-    onSuccess: (order) => {
-      toast.success(order.awb ? `Dispatched — AWB ${order.awb}` : 'Dispatch triggered');
-      qc.invalidateQueries({ queryKey: ['admin-order', id] });
+  const queryClient = useQueryClient();
+  const refreshTracking = useMutation({
+    mutationFn: () => adminRefreshTracking(id),
+    onSuccess: ({ newEvents }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-order', id] });
+      toast.success(newEvents === 0 ? 'No new updates from the courier' : `${newEvents} new update${newEvents === 1 ? '' : 's'} from the courier`);
     },
     onError: (err) => toast.error(extractApiError(err)),
   });
@@ -73,7 +77,15 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
         <StatusUpdateModal
           orderId={id}
           currentStatus={order.status as OrderStatus}
+          awb={order.awb}
           onClose={() => setShowStatusModal(false)}
+        />
+      )}
+      {showSendModal && (
+        <SendToPartnerModal
+          orderId={id}
+          orderNumber={order.orderNumber}
+          onClose={() => setShowSendModal(false)}
         />
       )}
 
@@ -97,14 +109,12 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
           <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
             {formatStatus(order.status)}
           </span>
-          {order.orderType !== 'international' && !order.awb && order.status !== 'CANCELLED' && order.clientDeliveryType !== 'manual' && (
+          {order.orderType !== 'international' && !order.awb && !CLOSED_STATUSES.includes(order.status as OrderStatus) && (
             <Button
-              variant="outline"
-              loading={dispatchMutation.isPending}
-              onClick={() => dispatchMutation.mutate()}
+              onClick={() => setShowSendModal(true)}
               className="flex items-center gap-1.5"
             >
-              <Send size={13} /> Dispatch
+              <Send size={13} /> Send to Partner
             </Button>
           )}
           <Button
@@ -149,7 +159,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                   <div>
                     <p className="text-xs text-gray-400">AWB</p>
-                    <p className="text-gray-800 font-mono font-medium">{order.awb}</p>
+                    <p className="text-gray-800 font-mono font-medium break-all">{order.awb}</p>
                   </div>
                   {order.partnerCourierName && (
                     <div>
@@ -176,6 +186,15 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                   <p className="text-sm text-red-700">{order.dispatchError}</p>
                 </div>
               )}
+            </div>
+          )}
+
+          {order.leftoverBoxdOrderId && (
+            <div className="flex items-start gap-2 border border-amber-200 bg-amber-50 rounded-xl p-4">
+              <AlertTriangle size={14} className="text-amber-600 mt-0.5 shrink-0" />
+              <p className="text-sm text-amber-800">
+                An unshipped copy of this order is still on Boxd (order ID {order.leftoverBoxdOrderId}). Cancel it in the Boxd dashboard so it isn&apos;t shipped by mistake.
+              </p>
             </div>
           )}
 
@@ -231,7 +250,20 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
 
         {/* Right column — timeline */}
         <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-gray-500 mb-4">Order Timeline</p>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <p className="text-xs font-medium text-gray-500">Order Timeline</p>
+            {order.awb && !CLOSED_STATUSES.includes(order.status as OrderStatus) && (
+              <button
+                type="button"
+                onClick={() => refreshTracking.mutate()}
+                disabled={refreshTracking.isPending}
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={refreshTracking.isPending ? 'animate-spin' : ''} />
+                {refreshTracking.isPending ? 'Refreshing…' : 'Refresh tracking'}
+              </button>
+            )}
+          </div>
           <OrderStatusTimeline events={tracking} isAdmin />
         </div>
       </div>
