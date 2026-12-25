@@ -146,6 +146,7 @@ export interface Order {
   routeCode?: string | null;
   partnerCharges?: { freight: number; cod: number; total: number } | null;
   dispatchError?: string | null;
+  leftoverBoxdOrderId?: string | null;
 
   placedByAdmin: boolean;
   notes?: string | null;
