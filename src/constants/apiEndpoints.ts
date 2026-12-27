@@ -50,6 +50,8 @@ export const API_ENDPOINTS = {
     SERVICEABLE_PINCODES: "/api/v1/admin/orders/serviceable-pincodes",
     UPDATE_STATUS:        (id: string) => `/api/v1/admin/orders/${id}/status`,
     DISPATCH:             (id: string) => `/api/v1/admin/orders/${id}/dispatch`,
+    DISPATCH_OPTIONS:     (id: string) => `/api/v1/admin/orders/${id}/dispatch-options`,
+    REFRESH_TRACKING:     (id: string) => `/api/v1/admin/orders/${id}/refresh-tracking`,
     INTERNATIONAL_CREATE: "/api/v1/admin/orders/international",
     INTERNATIONAL_BULK:   "/api/v1/admin/orders/international/bulk",
     INTERNATIONAL_UPLOAD: (id: string) => `/api/v1/admin/orders/${id}/documents`,
