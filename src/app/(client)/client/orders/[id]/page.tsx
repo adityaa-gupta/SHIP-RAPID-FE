@@ -108,12 +108,6 @@ export default function ClientOrderDetailPage({ params }: { params: Promise<{ id
                     <p className="text-gray-800 font-medium">{order.partnerCourierName}</p>
                   </div>
                 )}
-                {order.partnerCharges && (
-                  <div>
-                    <p className="text-xs text-gray-400">Courier Charges</p>
-                    <p className="text-gray-800 font-medium">₹{order.partnerCharges.total.toFixed(2)}</p>
-                  </div>
-                )}
               </div>
             </div>
           )}
