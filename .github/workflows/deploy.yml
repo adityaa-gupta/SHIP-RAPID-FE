@@ -1,12 +1,16 @@
 name: Deploy Frontend
 
-# Manual-only for now so it doesn't fail before AWS is set up.
-# Once the repo secrets/variables below exist, uncomment the `push` trigger
-# to deploy automatically on every merge to main.
+# Runs on every merge to main. There is no approval step: a merge goes live.
+# It can also be started by hand from the Actions tab.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-  # push:
-  #   branches: [main]
+
+# One deploy at a time, so an older build can't finish last and replace a newer one.
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
 
 permissions:
   id-token: write        # for AWS OIDC (keyless auth)
