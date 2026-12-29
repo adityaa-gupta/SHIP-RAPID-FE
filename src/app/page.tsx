@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { ROUTES } from '@/constants/routes';
+import { homePath } from '@/lib/permissions';
 
 export default function RootPage() {
   const router = useRouter();
@@ -19,10 +20,8 @@ export default function RootPage() {
     if (!hydrated) return;
     if (!user) {
       router.replace(ROUTES.LOGIN);
-    } else if (user.role === 'admin') {
-      router.replace(ROUTES.ADMIN_DASHBOARD);
     } else {
-      router.replace(ROUTES.CLIENT_DASHBOARD);
+      router.replace(homePath(user));
     }
   }, [hydrated, user, router]);
 

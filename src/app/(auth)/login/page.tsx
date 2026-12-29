@@ -18,6 +18,7 @@ import { loginSchema, type LoginFormValues } from "@/types/auth";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/store/authStore";
 import { ROUTES } from "@/constants/routes";
+import { homePath } from "@/lib/permissions";
 import { extractApiError } from "@/utils/apiError";
 import { Logo } from "@/components/shared/Logo";
 import { Input } from "@/components/ui/Input";
@@ -56,11 +57,7 @@ export default function LoginPage() {
     try {
       const { user, accessToken } = await authService.login(data);
       setAuth(user, accessToken);
-      router.push(
-        user.role === "admin"
-          ? ROUTES.ADMIN_DASHBOARD
-          : ROUTES.CLIENT_DASHBOARD,
-      );
+      router.push(homePath(user));
     } catch (error) {
       toast.error(extractApiError(error));
     }

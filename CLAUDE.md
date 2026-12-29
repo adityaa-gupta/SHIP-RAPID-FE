@@ -329,3 +329,13 @@ export interface ServiceablePincode {
 5. Add service functions to `services/<module>Service.ts`
 6. Wire form with React Hook Form + Zod
 7. Add to sidebar nav in `(admin)/layout.tsx` if applicable
+
+---
+
+## Roles and Permissions
+
+- `src/lib/permissions.ts` mirrors the backend permission list and maps each admin page to the permission it needs (`PAGE_ACCESS`). Add new admin pages there, or only super admins can open them.
+- Hide or disable actions with `const can = useCan(); can('orders.create')`. Skip queries the user can't make (`enabled: can(...)`). The server is what enforces access.
+- Use `<ReadOnly when={!canUpdate}>` around edit forms for view-only access. Never compare `user.role === 'admin'` to decide who may use the admin panel: use `isAdminPanelUser`.
+- The admin layout refetches `/auth/me` every minute, so role changes show without signing in again.
+- Super admins manage roles and members at `/admin/team`.

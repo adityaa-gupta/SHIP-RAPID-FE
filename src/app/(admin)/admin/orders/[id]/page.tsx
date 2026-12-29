@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
 import type { OrderStatus } from '@/types/order';
 import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
+import { useCan } from '@/hooks/useCan';
 
 // Finished orders can't be sent to a partner or tracked any further.
 const CLOSED_STATUSES: OrderStatus[] = ['CANCELLED', 'DELIVERED', 'RETURNED_TO_ORIGIN'];
@@ -26,6 +27,7 @@ function formatDate(iso: string) {
 export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const can = useCan();
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showSendModal, setShowSendModal] = useState(false);
 
@@ -109,7 +111,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
           <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
             {formatStatus(order.status)}
           </span>
-          {order.orderType !== 'international' && !order.awb && !CLOSED_STATUSES.includes(order.status as OrderStatus) && (
+          {can('orders.dispatch') && order.orderType !== 'international' && !order.awb && !CLOSED_STATUSES.includes(order.status as OrderStatus) && (
             <Button
               onClick={() => setShowSendModal(true)}
               className="flex items-center gap-1.5"
@@ -117,13 +119,13 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
               <Send size={13} /> Send to Partner
             </Button>
           )}
-          <Button
+          {(can('orders.update_status') || can('orders.cancel')) && (<Button
             variant="outline"
             onClick={() => setShowStatusModal(true)}
             className="flex items-center gap-1.5"
           >
             <Pencil size={13} /> Update Status
-          </Button>
+          </Button>)}
         </div>
       </div>
 

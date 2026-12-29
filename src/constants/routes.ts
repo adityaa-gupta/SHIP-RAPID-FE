@@ -23,6 +23,7 @@ export const ROUTES = {
   ADMIN_INTL_ODA: '/admin/international-oda',
   ADMIN_DELIVERY_TYPES: '/admin/delivery-types',
   ADMIN_DELIVERY_TYPE_DETAIL: (key: string) => `/admin/delivery-types/${key}`,
+  ADMIN_TEAM: '/admin/team',
   ADMIN_REPORTS: '/admin/reports',
   ADMIN_AUDIT_LOG: '/admin/audit-log',
   ADMIN_EMAIL_TEMPLATES: '/admin/email-templates',

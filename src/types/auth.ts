@@ -1,8 +1,10 @@
 import { z } from "zod";
+import type { Permission } from "@/lib/permissions";
 
 // ─── Domain type ───────────────────────────────────────────────────────────
 
-export type UserRole = "admin" | "end_client";
+// admin = super admin (every permission); staff = limited to the permissions of their role
+export type UserRole = "admin" | "staff" | "end_client";
 export type UserStatus =
   | "pending"
   | "approved"
@@ -17,6 +19,8 @@ export interface User {
   mobile: string | null;
   role: UserRole;
   status: UserStatus;
+  roleName?: string | null;
+  permissions?: Permission[];
 }
 
 // ─── API envelope ────────────────────────────────────────────────────────────

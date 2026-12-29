@@ -9,6 +9,7 @@ import { adminUpdateOrderStatus } from '@/services/orderService';
 import { extractApiError } from '@/utils/apiError';
 import type { OrderStatus } from '@/types/order';
 import { ORDER_STATUSES as STATUS_OPTIONS, formatStatus } from '@/constants/orderStatus';
+import { useCan } from '@/hooks/useCan';
 
 interface Props {
   orderId:       string;
@@ -19,6 +20,8 @@ interface Props {
 
 export function StatusUpdateModal({ orderId, currentStatus, awb, onClose }: Props) {
   const queryClient = useQueryClient();
+  const can = useCan();
+  const options = STATUS_OPTIONS.filter((s) => s === currentStatus || can(s === 'CANCELLED' ? 'orders.cancel' : 'orders.update_status'));
   const [status, setStatus] = useState<OrderStatus>(currentStatus);
   const [note, setNote]     = useState('');
   const [skipCourier, setSkipCourier] = useState(false);
@@ -60,7 +63,7 @@ export function StatusUpdateModal({ orderId, currentStatus, awb, onClose }: Prop
               onChange={(e) => setStatus(e.target.value as OrderStatus)}
               className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand bg-white"
             >
-              {STATUS_OPTIONS.map((s) => (
+              {options.map((s) => (
                 <option key={s} value={s}>
                   {formatStatus(s)}{s === currentStatus ? ' (current)' : ''}
                 </option>

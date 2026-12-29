@@ -15,6 +15,7 @@ import { ZoneManagementSection } from '@/components/rateCards/ZoneManagementSect
 
 interface Props {
   existing?: RateCard;
+  readOnly?: boolean;
 }
 
 type SimpleFields = Omit<RateCardFormData, 'zoneMatrix' | 'zones' | 'courierId' | 'endClientId'>;
@@ -71,7 +72,7 @@ function ChargeRow({ label, unit, fieldA, fieldALabel, fieldB, fieldBLabel, regi
   );
 }
 
-export function RateCardForm({ existing }: Props) {
+export function RateCardForm({ existing, readOnly }: Props) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
 
@@ -210,10 +211,10 @@ export function RateCardForm({ existing }: Props) {
           </button>
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              {existing ? 'Edit Rate Card' : 'Create Rate Card'}
+              {readOnly ? 'Rate Card' : existing ? 'Edit Rate Card' : 'Create Rate Card'}
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              {existing ? 'Update rate card details, zones, and charges.' : 'Pre-filled with default B2B values — update as needed.'}
+              {readOnly ? 'You can view this rate card but not change it.' : existing ? 'Update rate card details, zones, and charges.' : 'Pre-filled with default B2B values — update as needed.'}
             </p>
           </div>
         </div>

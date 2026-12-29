@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { acceptInvite } from '@/services/clientService';
 import { useAuthStore } from '@/store/authStore';
 import { acceptInviteSchema, type AcceptInviteFormValues } from '@/types/client';
-import { ROUTES } from '@/constants/routes';
+import { homePath } from '@/lib/permissions';
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -42,6 +42,9 @@ function AcceptInviteForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
+  // Team invites skip the client onboarding steps (KYC etc.)
+  const isTeam = searchParams.get('team') === '1';
+  const leftExtra = isTeam ? undefined : leftSteps;
   const setAuth = useAuthStore((s) => s.setAuth);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -67,7 +70,7 @@ function AcceptInviteForm() {
       const { user, accessToken } = await acceptInvite(token, values.password);
       setAuth(user as User, accessToken);
       toast.success('Password set! Welcome to ShipRapid.');
-      router.push(ROUTES.CLIENT_DASHBOARD);
+      router.push(homePath(user as User));
     } catch (err) {
       toast.error(extractApiError(err));
     }
@@ -77,8 +80,8 @@ function AcceptInviteForm() {
     return (
       <AuthSplitLayout
         heading="Welcome to ShipRapid"
-        subText="Set your password to activate your account and start managing shipments."
-        leftExtra={leftSteps}
+        subText={isTeam ? 'Set your password to join the team.' : 'Set your password to activate your account and start managing shipments.'}
+        leftExtra={leftExtra}
       >
         <div className="text-center">
           <h1 className="text-2xl font-semibold text-gray-900 mb-2">Invalid invite link</h1>
@@ -93,8 +96,8 @@ function AcceptInviteForm() {
   return (
     <AuthSplitLayout
       heading="Welcome to ShipRapid"
-      subText="Set your password to activate your account and start managing shipments."
-      leftExtra={leftSteps}
+      subText={isTeam ? 'Set your password to join the team.' : 'Set your password to activate your account and start managing shipments.'}
+      leftExtra={leftExtra}
     >
       <h1 className="text-3xl font-semibold text-gray-900 mb-1.5">Set your password</h1>
       <p className="text-gray-400 mb-9">Create a password to activate your ShipRapid account.</p>

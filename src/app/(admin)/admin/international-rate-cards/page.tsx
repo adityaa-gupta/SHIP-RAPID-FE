@@ -3,11 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, CheckCircle, XCircle, Globe, MapPin } from 'lucide-react';
+import { Plus, Edit2, Trash2, CheckCircle, XCircle, Globe, MapPin, Eye } from 'lucide-react';
 import { internationalRateCardService } from '@/services/internationalRateCardService';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
+import { useCan } from '@/hooks/useCan';
 
 const PARTNER_COLORS: Record<string, string> = {
   UPS: 'bg-amber-50 text-amber-700',
@@ -22,6 +23,7 @@ const fmtDate = (d: string | null) =>
 
 export default function IntlRateCardsPage() {
   const router = useRouter();
+  const can = useCan();
   const queryClient = useQueryClient();
 
   const { data: cards = [], isLoading, isError, refetch } = useQuery({
@@ -63,12 +65,12 @@ export default function IntlRateCardsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_INTL_ODA)} className="flex items-center gap-2">
+          {can('oda.view') && (<Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_INTL_ODA)} className="flex items-center gap-2">
             <MapPin size={16} /> ODA Master
-          </Button>
-          <Button onClick={() => router.push(ROUTES.ADMIN_INTL_RATE_CARDS_NEW)} className="flex items-center gap-2">
+          </Button>)}
+          {can('intl_rate_cards.create') && (<Button onClick={() => router.push(ROUTES.ADMIN_INTL_RATE_CARDS_NEW)} className="flex items-center gap-2">
             <Plus size={16} /> Create Rate Card
-          </Button>
+          </Button>)}
         </div>
       </div>
 
@@ -90,7 +92,7 @@ export default function IntlRateCardsPage() {
           <p className="text-sm text-gray-400 mt-1 mb-5">
             Import a partner sheet via the seed scripts, or create one manually.
           </p>
-          <Button onClick={() => router.push(ROUTES.ADMIN_INTL_RATE_CARDS_NEW)}>Create Rate Card</Button>
+          {can('intl_rate_cards.create') && (<Button onClick={() => router.push(ROUTES.ADMIN_INTL_RATE_CARDS_NEW)}>Create Rate Card</Button>)}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -130,7 +132,7 @@ export default function IntlRateCardsPage() {
               </div>
 
               <div className="flex items-center gap-2 pt-1 border-t border-gray-100">
-                <button
+                {can('intl_rate_cards.update') && (<button
                   onClick={() => setActiveMutation.mutate({ id: card.id, isActive: !card.isActive })}
                   disabled={setActiveMutation.isPending}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
@@ -138,20 +140,20 @@ export default function IntlRateCardsPage() {
                   }`}
                 >
                   {card.isActive ? 'Deactivate' : 'Activate'}
-                </button>
+                </button>)}
                 <button
                   onClick={() => router.push(ROUTES.ADMIN_INTL_RATE_CARD_EDIT(card.id))}
                   className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-light rounded-lg transition-colors"
                 >
-                  <Edit2 size={13} /> Edit
+                  {can('intl_rate_cards.update') ? <><Edit2 size={13} /> Edit</> : <><Eye size={13} /> View</>}
                 </button>
-                <button
+                {can('intl_rate_cards.delete') && (<button
                   onClick={() => handleDelete(card.id, card.name)}
                   disabled={deleteMutation.isPending}
                   className="flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Trash2 size={13} />
-                </button>
+                </button>)}
               </div>
             </div>
           ))}

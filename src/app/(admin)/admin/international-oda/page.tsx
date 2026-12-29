@@ -12,9 +12,11 @@ import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
 import { INTL_PARTNERS } from '@/types/internationalRateCard';
 import type { IntlPartner, OdaPincode } from '@/types/internationalRateCard';
+import { useCan } from '@/hooks/useCan';
 
 export default function IntlOdaPage() {
   const queryClient = useQueryClient();
+  const can = useCan();
   const [draft, setDraft] = useState<Omit<OdaPincode, 'id' | 'createdAt'>>({
     partner: 'UPS', country: '', postalCode: '', charge: 0, isActive: true,
   });
@@ -50,15 +52,15 @@ export default function IntlOdaPage() {
 
   return (
     <div className="space-y-5 max-w-4xl">
-      <Link href={ROUTES.ADMIN_INTL_RATE_CARDS} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800">
+      {can('intl_rate_cards.view') && (<Link href={ROUTES.ADMIN_INTL_RATE_CARDS} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800">
         <ArrowLeft size={15} /> Back to International Rate Cards
-      </Link>
+      </Link>)}
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">International ODA Master</h1>
         <p className="mt-1 text-sm text-gray-500">Out-of-Delivery-Area postcodes and their per-shipment charge.</p>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-5">
+      {can('oda.create') && (<div className="rounded-xl border border-gray-200 bg-white p-5">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-gray-700">Partner</label>
@@ -72,7 +74,7 @@ export default function IntlOdaPage() {
           <Input label="Charge ₹" type="number" value={draft.charge} onChange={(e) => setDraft({ ...draft, charge: Number(e.target.value) })} />
           <Button onClick={add} loading={createMutation.isPending} className="flex items-center gap-2"><Plus size={16} /> Add</Button>
         </div>
-      </div>
+      </div>)}
 
       <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
         {isLoading ? (
@@ -98,7 +100,7 @@ export default function IntlOdaPage() {
                   <td className="px-4 py-2.5 text-gray-600">{r.postalCode}</td>
                   <td className="px-4 py-2.5 text-right text-gray-700">₹{r.charge}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <button onClick={() => deleteMutation.mutate(r.id)} className="text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                    {can('oda.delete') && (<button onClick={() => deleteMutation.mutate(r.id)} className="text-red-400 hover:text-red-600"><Trash2 size={15} /></button>)}
                   </td>
                 </tr>
               ))}

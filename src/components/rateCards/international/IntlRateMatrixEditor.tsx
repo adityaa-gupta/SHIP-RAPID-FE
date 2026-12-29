@@ -40,12 +40,13 @@ export function IntlRateMatrixEditor({ products, zones, weightSlabs, rateMatrix,
       {products.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {products.map((p) => (
-            <button key={p} type="button" onClick={() => setActiveProduct(p)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            <div key={p} role="tab" tabIndex={0} aria-selected={p === product} onClick={() => setActiveProduct(p)}
+              onKeyDown={(e) => { if (e.key === 'Enter') setActiveProduct(p); }}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 p === product ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}>
               {p}
-            </button>
+            </div>
           ))}
         </div>
       )}
