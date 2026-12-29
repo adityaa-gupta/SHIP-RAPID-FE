@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { ROUTES } from '@/constants/routes';
+import { homePath } from '@/lib/permissions';
 import { Logo } from '@/components/shared/Logo';
 
 const NAV_ITEMS = [
@@ -49,7 +50,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (!hydrated) return;
     if (!user) { router.replace(ROUTES.LOGIN); return; }
-    if (user.role !== 'end_client') { router.replace(ROUTES.ADMIN_DASHBOARD); return; }
+    if (user.role !== 'end_client') { router.replace(homePath(user)); return; }
     // Refresh user data so profile fields (name, mobile, status) are always current
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token) return;

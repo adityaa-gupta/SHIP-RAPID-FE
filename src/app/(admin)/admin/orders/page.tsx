@@ -18,6 +18,7 @@ import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import { MultiSelectDropdown } from '@/components/ui/MultiSelectDropdown';
 import type { MultiSelectOption } from '@/components/ui/MultiSelectDropdown';
 import { STATUS_COLORS, formatStatus } from '@/constants/orderStatus';
+import { useCan } from '@/hooks/useCan';
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -35,6 +36,7 @@ const SOURCE_OPTIONS: MultiSelectOption[] = [
 
 export default function AdminOrdersPage() {
   const router = useRouter();
+  const can = useCan();
   const [page, setPage]                     = useState(1);
   const [statusFilter, setStatusFilter]     = useState('');
   const [paymentModes, setPaymentModes]     = useState<string[]>([]);
@@ -135,29 +137,29 @@ export default function AdminOrdersPage() {
           <p className="mt-1 text-sm text-gray-500">All shipment orders across clients.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="outline" onClick={handleExport} disabled={exporting} className="flex items-center gap-2">
+          {can('orders.export') && (<Button variant="outline" onClick={handleExport} disabled={exporting} className="flex items-center gap-2">
             <Download size={15} />
             {exporting ? 'Exporting…' : 'Export CSV'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowBulkModal(true)} className="flex items-center gap-2">
+          </Button>)}
+          {can('orders.create') && (<Button variant="outline" onClick={() => setShowBulkModal(true)} className="flex items-center gap-2">
             <Upload size={15} />
             Bulk Upload
-          </Button>
-          <Button variant="outline" onClick={() => setShowStatusModal(true)} className="flex items-center gap-2">
+          </Button>)}
+          {can('orders.update_status') && (<Button variant="outline" onClick={() => setShowStatusModal(true)} className="flex items-center gap-2">
             <ListChecks size={15} />
             Bulk Status
-          </Button>
-          <Button variant="outline" onClick={() => setShowIntlBulk(true)} className="flex items-center gap-2">
+          </Button>)}
+          {can('orders.create') && (<Button variant="outline" onClick={() => setShowIntlBulk(true)} className="flex items-center gap-2">
             <Upload size={15} />
             Intl Bulk
-          </Button>
-          <Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_ORDER_INTERNATIONAL_NEW)} className="flex items-center gap-2">
+          </Button>)}
+          {can('orders.create') && (<Button variant="outline" onClick={() => router.push(ROUTES.ADMIN_ORDER_INTERNATIONAL_NEW)} className="flex items-center gap-2">
             International
-          </Button>
-          <Button onClick={() => setShowModal(true)} className="flex items-center gap-2">
+          </Button>)}
+          {can('orders.create') && (<Button onClick={() => setShowModal(true)} className="flex items-center gap-2">
             <Plus size={15} />
             Place Order
-          </Button>
+          </Button>)}
         </div>
       </div>
 

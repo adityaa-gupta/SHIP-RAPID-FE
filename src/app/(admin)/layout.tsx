@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   Package,
@@ -13,12 +14,16 @@ import {
   Layers,
   LogOut,
   Menu,
+  ShieldCheck,
+  MapPin,
   X,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { ROUTES } from '@/constants/routes';
+import { authService } from '@/services/authService';
+import { canOpen, homePath, isAdminPanelUser } from '@/lib/permissions';
 import { Logo } from '@/components/shared/Logo';
 
 const NAV_ITEMS = [
@@ -29,6 +34,8 @@ const NAV_ITEMS = [
   { label: 'Delivery Types',  href: ROUTES.ADMIN_DELIVERY_TYPES,  icon: Layers },
   { label: 'Rate Cards',      href: ROUTES.ADMIN_RATE_CARDS,      icon: CreditCard },
   { label: 'Intl Rate Cards', href: ROUTES.ADMIN_INTL_RATE_CARDS, icon: Globe },
+  { label: 'Intl ODA',        href: ROUTES.ADMIN_INTL_ODA,        icon: MapPin },
+  { label: 'Team & Roles',    href: ROUTES.ADMIN_TEAM,            icon: ShieldCheck },
 ];
 
 const PAGE_LABELS: Record<string, string> = {
@@ -40,6 +47,7 @@ const PAGE_LABELS: Record<string, string> = {
   [ROUTES.ADMIN_RATE_CARDS]:      'Rate Cards',
   [ROUTES.ADMIN_INTL_RATE_CARDS]: 'International Rate Cards',
   [ROUTES.ADMIN_INTL_ODA]:        'International ODA',
+  [ROUTES.ADMIN_TEAM]:            'Team & Roles',
 };
 
 function NavLink({
@@ -86,7 +94,8 @@ function NavLink({
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, clearAuth } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { user, setUser, clearAuth } = useAuthStore();
   const [hydrated, setHydrated] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -105,20 +114,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!hydrated) return;
     if (!user) { router.replace(ROUTES.LOGIN); return; }
-    if (user.role !== 'admin') { router.replace(ROUTES.CLIENT_DASHBOARD); }
-  }, [hydrated, user, router]);
+    if (!isAdminPanelUser(user)) { router.replace(ROUTES.CLIENT_DASHBOARD); return; }
+    // Only the default landing page redirects; any other page shows "no access" below.
+    if (pathname === ROUTES.ADMIN_DASHBOARD && !canOpen(user, pathname)) router.replace(homePath(user));
+  }, [hydrated, user, router, pathname]);
+
+  // Pick up role changes made by a super admin without needing to sign in again.
+  const { data: me } = useQuery({
+    queryKey: ['me', user?.id],
+    queryFn: authService.getMe,
+    enabled: hydrated && isAdminPanelUser(user),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
+  useEffect(() => { if (me?.user) setUser(me.user); }, [me, setUser]);
 
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
   if (!hydrated) return <div className="flex h-screen items-center justify-center bg-gray-100"><div className="h-8 w-8 rounded-full border-4 border-brand border-t-transparent animate-spin" /></div>;
-  if (!user || user.role !== 'admin') return null;
+  if (!user || !isAdminPanelUser(user)) return null;
+
+  const navItems = NAV_ITEMS.filter((item) => canOpen(user, item.href));
+  const roleLabel = user.role === 'admin' ? 'Super Admin' : user.roleName ?? 'Team member';
 
   const handleLogout = async () => {
     try {
-      const { authService } = await import('@/services/authService');
       await authService.logout();
     } finally {
       clearAuth();
+      queryClient.clear();   // the next person on this browser must not see this user's data
       router.push(ROUTES.LOGIN);
     }
   };
@@ -152,7 +177,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* nav */}
         <nav className="flex-1 p-2 overflow-y-auto">
           <ul className="space-y-0.5">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink {...item} collapsed={false} pathname={pathname} onClick={() => setSidebarOpen(false)} />
               </li>
@@ -167,7 +192,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white truncate">{user.email}</p>
-              <p className="text-xs text-white/50">Admin</p>
+              <p className="text-xs text-white/50">{roleLabel}</p>
             </div>
             <button onClick={handleLogout} className="text-white/50 hover:text-white transition-colors" aria-label="Sign out">
               <LogOut size={15} />
@@ -201,7 +226,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* nav */}
         <nav className="flex-1 p-2 overflow-y-auto overflow-x-hidden">
           <ul className="space-y-0.5">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink {...item} collapsed={collapsed} pathname={pathname} />
               </li>
@@ -218,7 +243,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {/* user info — fades out when collapsed */}
             <div className={`flex-1 min-w-0 overflow-hidden transition-all duration-300 ease-in-out ${collapsed ? 'w-0 opacity-0' : 'opacity-100'}`}>
               <p className="text-sm font-medium text-white truncate">{user.email}</p>
-              <p className="text-xs text-white/50">Admin</p>
+              <p className="text-xs text-white/50">{roleLabel}</p>
             </div>
             <button
               onClick={handleLogout}
@@ -246,7 +271,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className="text-gray-700">{pageLabel}</span>
           </p>
         </header>
-        <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
+        <main className="flex-1 overflow-auto p-4 sm:p-6">
+          {canOpen(user, pathname) ? children : (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <ShieldCheck size={32} className="text-gray-300 mb-3" />
+              <p className="font-medium text-gray-700">You don&apos;t have access to this page</p>
+              <p className="mt-1 text-sm text-gray-400">Ask a super admin if you need it.</p>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

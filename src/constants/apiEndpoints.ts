@@ -21,6 +21,18 @@ export const API_ENDPOINTS = {
     ASSIGN_RATE_CARD: (id: string) => `/api/v1/admin/clients/${id}/rate-card`,
     RESEND_INVITE: (id: string) => `/api/v1/admin/clients/${id}/resend-invite`,
   },
+  ADMIN_ROLES: {
+    LIST: "/api/v1/admin/roles",
+    PERMISSIONS: "/api/v1/admin/roles/permissions",
+    DETAIL: (id: string) => `/api/v1/admin/roles/${id}`,
+  },
+  ADMIN_TEAM: {
+    LIST: "/api/v1/admin/team",
+    INVITE: "/api/v1/admin/team/invite",
+    RESEND_INVITE: (id: string) => `/api/v1/admin/team/${id}/resend-invite`,
+    ROLE: (id: string) => `/api/v1/admin/team/${id}/role`,
+    STATUS: (id: string) => `/api/v1/admin/team/${id}/status`,
+  },
   ADMIN_AUDIT_LOGS: {
     LIST: "/api/v1/admin/audit-logs",
     BY_CLIENT: (id: string) => `/api/v1/admin/audit-logs/client/${id}`,

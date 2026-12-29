@@ -10,6 +10,7 @@ import type { UpdatePincodeData } from '@/services/deliveryTypeService';
 import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
 import type { DeliveryTypeRecord, ServiceablePincode, ServiceabilityType } from '@/types/deliveryType';
+import { useCan } from '@/hooks/useCan';
 
 type Tab = 'configuration' | 'delivery-codes';
 
@@ -17,6 +18,7 @@ type Tab = 'configuration' | 'delivery-codes';
 
 function ConfigTab({ dt }: { dt: DeliveryTypeRecord }) {
   const queryClient = useQueryClient();
+  const canUpdate = useCan()('delivery_types.update');
   const [maxWeight, setMaxWeight] = useState<string>(String(dt.config.maxWeightKg ?? ''));
   const [minWeight, setMinWeight] = useState<string>(String(dt.config.minWeightKg ?? ''));
 
@@ -47,6 +49,7 @@ function ConfigTab({ dt }: { dt: DeliveryTypeRecord }) {
               step="0.1"
               value={minWeight}
               onChange={e => setMinWeight(e.target.value)}
+              disabled={!canUpdate}
               placeholder="e.g. 0.1"
               className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             />
@@ -59,20 +62,21 @@ function ConfigTab({ dt }: { dt: DeliveryTypeRecord }) {
               step="0.5"
               value={maxWeight}
               onChange={e => setMaxWeight(e.target.value)}
+              disabled={!canUpdate}
               placeholder="e.g. 30"
               className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
         </div>
 
-        <button
+        {canUpdate && (<button
           onClick={() => saveMutation.mutate()}
           disabled={saveMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-brand text-white rounded-lg hover:opacity-90 disabled:opacity-60 transition-opacity"
         >
           <Save size={14} />
           {saveMutation.isPending ? 'Saving…' : 'Save Configuration'}
-        </button>
+        </button>)}
       </div>
     </div>
   );
@@ -152,6 +156,7 @@ function EditPincodePanel({
   const [lmCenter, setLmCenter]             = useState(record.lmCenter ?? '');
   const [isActive, setIsActive]             = useState(record.isActive);
 
+  const canDelete = useCan()('pincodes.delete');
   const saveMutation = useMutation({
     mutationFn: (data: UpdatePincodeData) => deliveryTypeService.updatePincode(dtKey, record.pincode, data),
     onSuccess: () => { toast.success(`Pincode ${record.pincode} updated`); onSaved(); onClose(); },
@@ -261,14 +266,14 @@ function EditPincodePanel({
           >
             {saveMutation.isPending ? 'Saving…' : 'Save Changes'}
           </button>
-          <button
+          {canDelete && (<button
             onClick={() => removeMutation.mutate()}
             disabled={removeMutation.isPending}
             className="h-9 px-3 text-sm font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-60 transition-colors"
             title="Remove from serviceability"
           >
             <Trash2 size={14} />
-          </button>
+          </button>)}
         </div>
       </div>
     </div>
@@ -294,6 +299,7 @@ function PincodeRow({
   onChanged: () => void;
   onEdit: (r: ServiceablePincode) => void;
 }) {
+  const can = useCan();
   const toggleMutation = useMutation({
     mutationFn: () => deliveryTypeService.togglePincode(dtKey, record.pincode, !record.isActive),
     onSuccess:  () => { toast.success(`Pincode ${record.pincode} ${record.isActive ? 'deactivated' : 'activated'}`); onChanged(); },
@@ -311,7 +317,7 @@ function PincodeRow({
   return (
     <tr
       className="border-b border-gray-50 hover:bg-gray-50/50 group cursor-pointer"
-      onClick={() => onEdit(record)}
+      onClick={() => { if (can('pincodes.update')) onEdit(record); }}
     >
       <td className="px-4 py-2.5 font-mono text-sm font-medium text-gray-900">{record.pincode}</td>
       <td className="px-4 py-2.5 text-sm text-gray-700">{record.district || record.city || '—'}</td>
@@ -337,29 +343,29 @@ function PincodeRow({
       </td>
       <td className="px-4 py-2.5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
+          {can('pincodes.update') && (<button
             onClick={() => onEdit(record)}
             className="p-1.5 rounded-lg hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition-colors"
             title="Edit serviceability"
           >
             <Pencil size={13} />
-          </button>
-          <button
+          </button>)}
+          {can('pincodes.update') && (<button
             onClick={() => toggleMutation.mutate()}
             disabled={toggleMutation.isPending}
             className="p-1.5 rounded-lg hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition-colors"
             title={record.isActive ? 'Deactivate' : 'Activate'}
           >
             {record.isActive ? <ToggleRight size={15} className="text-green-600" /> : <ToggleLeft size={15} />}
-          </button>
-          <button
+          </button>)}
+          {can('pincodes.delete') && (<button
             onClick={() => removeMutation.mutate()}
             disabled={removeMutation.isPending}
             className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors"
             title="Remove from serviceability"
           >
             <Trash2 size={13} />
-          </button>
+          </button>)}
         </div>
       </td>
     </tr>
@@ -367,6 +373,7 @@ function PincodeRow({
 }
 
 function DeliveryCodesTab({ dt }: { dt: DeliveryTypeRecord }) {
+  const can = useCan();
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatus]   = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage]             = useState(1);
@@ -434,7 +441,7 @@ function DeliveryCodesTab({ dt }: { dt: DeliveryTypeRecord }) {
         </select>
 
         <div className="ml-auto">
-          <AddPincodeRow dtKey={dt.key} onAdded={() => { refetch(); }} />
+          {can('pincodes.create') && <AddPincodeRow dtKey={dt.key} onAdded={() => { refetch(); }} />}
         </div>
       </div>
 

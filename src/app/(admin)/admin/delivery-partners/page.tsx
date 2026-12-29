@@ -12,6 +12,7 @@ import {
 } from '@/services/deliveryPartnerService';
 import { extractApiError } from '@/utils/apiError';
 import { Button } from '@/components/ui/Button';
+import { useCan } from '@/hooks/useCan';
 
 const TYPE_LABELS: Record<string, string> = {
   b2b: 'B2B', b2c: 'B2C', sdd: 'SDD', ndd: 'NDD', hyperlocal: 'Hyperlocal', international: 'International',
@@ -60,6 +61,7 @@ function DeleteConfirm({ partner, onClose }: { partner: DeliveryPartner; onClose
 }
 
 export default function AdminDeliveryPartnersPage() {
+  const can = useCan();
   const qc = useQueryClient();
   const [deleteTarget, setDeleteTarget] = useState<DeliveryPartner | null>(null);
 
@@ -171,19 +173,19 @@ export default function AdminDeliveryPartnersPage() {
               </div>
 
               <div className="flex items-center gap-2 pt-1 border-t border-gray-50">
-                <button
+                {can('delivery_partners.update') && (<button
                   onClick={() => toggleMutation.mutate(p.id)}
                   disabled={toggleMutation.isPending}
                   className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand transition-colors"
                 >
                   {p.isActive ? <><PowerOff size={13} /> Deactivate</> : <><Power size={13} /> Activate</>}
-                </button>
-                <button
+                </button>)}
+                {can('delivery_partners.delete') && (<button
                   onClick={() => setDeleteTarget(p)}
                   className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-600 transition-colors ml-auto"
                 >
                   <Trash2 size={13} /> Delete
-                </button>
+                </button>)}
               </div>
             </div>
           ))}

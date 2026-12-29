@@ -3,14 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, CheckCircle, XCircle, Eye } from 'lucide-react';
 import { rateCardService } from '@/services/rateCardService';
 import { Button } from '@/components/ui/Button';
 import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
+import { useCan } from '@/hooks/useCan';
 
 export default function RateCardsPage() {
   const router = useRouter();
+  const can = useCan();
   const queryClient = useQueryClient();
 
   const { data: cards = [], isLoading } = useQuery({
@@ -39,10 +41,10 @@ export default function RateCardsPage() {
           <h1 className="text-2xl font-semibold text-gray-900">Rate Cards</h1>
           <p className="mt-1 text-sm text-gray-500">Manage B2B pricing — zone matrix and surcharges.</p>
         </div>
-        <Button onClick={() => router.push(ROUTES.ADMIN_RATE_CARDS_NEW)} className="flex items-center gap-2">
+        {can('rate_cards.create') && (<Button onClick={() => router.push(ROUTES.ADMIN_RATE_CARDS_NEW)} className="flex items-center gap-2">
           <Plus size={16} />
           Create Rate Card
-        </Button>
+        </Button>)}
       </div>
 
       {isLoading ? (
@@ -58,7 +60,7 @@ export default function RateCardsPage() {
           </div>
           <p className="text-gray-700 font-medium">No rate cards yet</p>
           <p className="text-sm text-gray-400 mt-1 mb-5">Create one to start calculating shipping costs.</p>
-          <Button onClick={() => router.push(ROUTES.ADMIN_RATE_CARDS_NEW)}>Create Rate Card</Button>
+          {can('rate_cards.create') && (<Button onClick={() => router.push(ROUTES.ADMIN_RATE_CARDS_NEW)}>Create Rate Card</Button>)}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -101,15 +103,15 @@ export default function RateCardsPage() {
                   onClick={() => router.push(ROUTES.ADMIN_RATE_CARD_EDIT(card.id))}
                   className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-light rounded-lg transition-colors"
                 >
-                  <Edit2 size={13} /> Edit
+                  {can('rate_cards.update') ? <><Edit2 size={13} /> Edit</> : <><Eye size={13} /> View</>}
                 </button>
-                <button
+                {can('rate_cards.delete') && (<button
                   onClick={() => handleDelete(card.id, card.name)}
                   disabled={deleteMutation.isPending}
                   className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Trash2 size={13} /> Delete
-                </button>
+                </button>)}
               </div>
             </div>
           ))}

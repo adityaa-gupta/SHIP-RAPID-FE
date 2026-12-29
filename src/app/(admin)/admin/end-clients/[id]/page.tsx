@@ -15,6 +15,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { BUSINESS_TYPE_LABELS, DOC_LABELS, type KycStatus } from '@/types/kyc';
 import { ROUTES } from '@/constants/routes';
+import { useCan } from '@/hooks/useCan';
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null;
@@ -115,6 +116,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const can = useCan();
   const [modalAction, setModalAction] = useState<'approved' | 'rejected' | 'on_hold' | null>(null);
 
   const { data: client, isLoading: clientLoading, isError: clientError } = useQuery({
@@ -125,18 +127,20 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const { data: rateCards = [] } = useQuery({
     queryKey: ['rate-cards'],
     queryFn: () => rateCardService.list(),
+    enabled: can('rate_cards.view'),
   });
 
   const { data: kyc, isLoading: kycLoading } = useQuery({
     queryKey: ['kyc-by-client', id],
     queryFn: () => kycService.getKycByClientId(id),
+    enabled: can('kyc.view'),
     retry: false,
   });
 
   const { data: activityData } = useQuery({
     queryKey: ['kyc-activity', id],
     queryFn: () => listClientAuditLogs(id, { limit: 50 }),
-    enabled: !!kyc,
+    enabled: !!kyc && can('audit_logs.view'),
   });
   const kycActivity = (activityData?.data ?? []).filter((l) =>
     ['KYC_SUBMITTED', 'KYC_APPROVED', 'KYC_REJECTED', 'KYC_ON_HOLD', 'KYC_REVIEWED'].includes(l.action),
@@ -252,7 +256,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             {(['manual', 'auto'] as const).map((type) => (
               <button
                 key={type}
-                disabled={changingDelivery}
+                disabled={changingDelivery || !can('clients.update')}
                 onClick={() => { if (client.deliveryType !== type) changeDeliveryType(type); }}
                 className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-60 ${
                   client.deliveryType === type
@@ -268,7 +272,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         </div>
 
         {/* Rate card assignments — one per delivery type */}
-        <div className="border-t border-gray-50 pt-2">
+        {can('rate_cards.view') && (<div className="border-t border-gray-50 pt-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Rate Card Assignments</p>
           <div className="space-y-2">
             {DELIVERY_TYPES.map((dt) => {
@@ -279,7 +283,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
                 <div key={dt} className="flex items-center gap-3">
                   <span className="text-xs text-gray-600 w-40 shrink-0">{DELIVERY_TYPE_LABELS[dt]}</span>
                   <select
-                    disabled={changingRateCard}
+                    disabled={changingRateCard || !can('clients.assign_rate_card')}
                     value={assigned}
                     onChange={(e) => changeRateCard({ deliveryType: dt, rateCardId: e.target.value || null })}
                     className="flex-1 max-w-xs px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
@@ -294,11 +298,11 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
               );
             })}
           </div>
-        </div>
+        </div>)}
       </div>
 
       {/* KYC section */}
-      {kycLoading ? (
+      {!can('kyc.view') ? null : kycLoading ? (
         <div className="h-32 bg-gray-100 rounded-xl animate-pulse" />
       ) : !kyc ? (
         <div className="bg-white rounded-xl border border-gray-100 p-8 text-center">
@@ -397,7 +401,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           </div>
 
           {/* Review actions */}
-          {kyc.status !== 'approved' && (
+          {can('kyc.review') && kyc.status !== 'approved' && (
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-4">Review Action</p>
               <div className="flex flex-wrap items-center gap-3">

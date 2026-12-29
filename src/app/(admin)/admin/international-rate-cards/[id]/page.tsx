@@ -11,6 +11,8 @@ import { IntlRateCardForm } from '@/components/rateCards/international/IntlRateC
 import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
 import type { IntlRateCard, IntlRateCardFormData } from '@/types/internationalRateCard';
+import { useCan } from '@/hooks/useCan';
+import { ReadOnly } from '@/components/shared/ReadOnly';
 
 const toFormData = (c: IntlRateCard): IntlRateCardFormData => {
   const { id, courierId, createdAt, updatedAt, ...rest } = c;
@@ -22,6 +24,7 @@ export default function EditIntlRateCardPage({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const canUpdate = useCan()('intl_rate_cards.update');
 
   const { data: card, isLoading, isError } = useQuery({
     queryKey: ['intl-rate-card', id],
@@ -44,15 +47,17 @@ export default function EditIntlRateCardPage({ params }: { params: Promise<{ id:
       <Link href={ROUTES.ADMIN_INTL_RATE_CARDS} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800">
         <ArrowLeft size={15} /> Back to International Rate Cards
       </Link>
-      <h1 className="text-2xl font-semibold text-gray-900">Edit International Rate Card</h1>
+      <h1 className="text-2xl font-semibold text-gray-900">{canUpdate ? 'Edit International Rate Card' : 'International Rate Card'}</h1>
 
       {isLoading ? (
         <div className="h-96 rounded-xl bg-gray-100 animate-pulse" />
       ) : isError || !card ? (
         <p className="text-sm text-red-500">Couldn&apos;t load this rate card.</p>
       ) : (
-        <IntlRateCardForm initial={toFormData(card)} submitting={mutation.isPending} submitLabel="Save Changes"
+        <ReadOnly when={!canUpdate}>
+          <IntlRateCardForm initial={toFormData(card)} submitting={mutation.isPending} submitLabel="Save Changes"
           onSubmit={(data) => mutation.mutate(data)} />
+        </ReadOnly>
       )}
     </div>
   );

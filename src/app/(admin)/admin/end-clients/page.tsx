@@ -20,6 +20,8 @@ import { InviteClientModal } from "./InviteClientModal";
 import { CreateClientModal } from "./CreateClientModal";
 import { PlaceOrderModal } from "../orders/PlaceOrderModal";
 import { ClientActivityModal } from "./ClientActivityModal";
+import { useCan } from '@/hooks/useCan';
+import { extractApiError } from '@/utils/apiError';
 
 const STATUS_COLORS: Record<string, string> = {
   invited:  "bg-amber-100 text-amber-700",
@@ -64,6 +66,7 @@ interface ActionsMenuProps {
 }
 
 function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, onViewActivity, onResendInvite, onViewDetails, onToggleDisable }: ActionsMenuProps) {
+  const can = useCan();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -110,7 +113,7 @@ function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, on
             <Eye size={14} />
             View Details
           </button>
-          {kycStatus === "submitted" && (
+          {can('kyc.review') && kycStatus === "submitted" && (
             <button
               onClick={() => { onViewDetails(); setOpen(false); }}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 font-medium"
@@ -119,14 +122,14 @@ function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, on
               Review KYC
             </button>
           )}
-          <button
+          {can('orders.create') && (<button
             onClick={() => { onPlaceOrder(); setOpen(false); }}
             className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
             <ShoppingBag size={14} />
             Place Order
-          </button>
-          {status === "invited" && (
+          </button>)}
+          {can('clients.create') && status === "invited" && (
             <button
               onClick={() => { onResendInvite(); setOpen(false); }}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -135,14 +138,14 @@ function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, on
               Resend Invite
             </button>
           )}
-          <button
+          {can('audit_logs.view') && (<button
             onClick={() => { onViewActivity(); setOpen(false); }}
             className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
             <Activity size={14} />
             View Activity
-          </button>
-          {status !== 'invited' && (
+          </button>)}
+          {can('clients.update') && status !== 'invited' && (
             <>
               <div className="my-1 border-t border-gray-100" />
               <button
@@ -162,6 +165,7 @@ function ActionsMenu({ clientId, clientName, status, kycStatus, onPlaceOrder, on
 
 export default function AdminEndClientsPage() {
   const router = useRouter();
+  const can = useCan();
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -224,7 +228,7 @@ export default function AdminEndClientsPage() {
       toast.success(currentStatus === 'inactive' ? 'Account enabled' : 'Account disabled');
       queryClient.invalidateQueries({ queryKey: ['clients'] });
     },
-    onError: () => toast.error('Failed to update account status'),
+    onError: (err) => toast.error(extractApiError(err)),
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -271,28 +275,28 @@ export default function AdminEndClientsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          {can('clients.export') && (<button
             onClick={handleExport}
             disabled={exporting}
             className="flex items-center gap-2 px-4 h-9 text-sm font-medium border border-gray-300 text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-60"
           >
             <Download size={15} />
             {exporting ? "Exporting…" : "Export CSV"}
-          </button>
-          <button
+          </button>)}
+          {can('clients.create') && (<button
             onClick={() => setShowCreateModal(true)}
             className="flex items-center gap-2 px-4 h-9 text-sm font-medium border border-brand text-brand bg-white rounded-lg hover:bg-orange-50 transition-colors"
           >
             <UserPlus size={15} />
             Create Account
-          </button>
-          <button
+          </button>)}
+          {can('clients.create') && (<button
             onClick={() => setShowInviteModal(true)}
             className="flex items-center gap-2 px-4 h-9 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
           >
             <UserPlus size={15} />
             Invite Client
-          </button>
+          </button>)}
         </div>
       </div>
 

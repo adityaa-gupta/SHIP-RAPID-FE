@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
-import { ROUTES } from '@/constants/routes';
+import { homePath } from '@/lib/permissions';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -17,9 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!hydrated) return;
     if (user) {
-      router.replace(
-        user.role === 'admin' ? ROUTES.ADMIN_DASHBOARD : ROUTES.CLIENT_DASHBOARD,
-      );
+      router.replace(homePath(user));
     }
   }, [hydrated, user, router]);
 

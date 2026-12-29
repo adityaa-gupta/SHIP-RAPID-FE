@@ -8,6 +8,7 @@ import { deliveryTypeService } from '@/services/deliveryTypeService';
 import { extractApiError } from '@/utils/apiError';
 import { ROUTES } from '@/constants/routes';
 import type { DeliveryTypeRecord } from '@/types/deliveryType';
+import { useCan } from '@/hooks/useCan';
 
 const KEY_COLORS: Record<string, string> = {
   b2b:           'bg-blue-100 text-blue-700',
@@ -21,6 +22,7 @@ const KEY_COLORS: Record<string, string> = {
 function DeliveryTypeCard({ dt }: { dt: DeliveryTypeRecord }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const canUpdate = useCan()('delivery_types.update');
 
   const toggleMutation = useMutation({
     mutationFn: () => deliveryTypeService.toggleActive(dt.key, !dt.isActive),
@@ -52,9 +54,9 @@ function DeliveryTypeCard({ dt }: { dt: DeliveryTypeRecord }) {
           {/* Active toggle */}
           <button
             onClick={(e) => { e.stopPropagation(); toggleMutation.mutate(); }}
-            disabled={toggleMutation.isPending}
+            disabled={toggleMutation.isPending || !canUpdate}
             className="shrink-0 mt-0.5"
-            title={dt.isActive ? 'Click to deactivate' : 'Click to activate'}
+            title={!canUpdate ? undefined : dt.isActive ? 'Click to deactivate' : 'Click to activate'}
           >
             {dt.isActive
               ? <CheckCircle2 size={22} className="text-green-500 hover:text-green-600 transition-colors" />
@@ -78,7 +80,7 @@ function DeliveryTypeCard({ dt }: { dt: DeliveryTypeRecord }) {
         onClick={() => router.push(ROUTES.ADMIN_DELIVERY_TYPE_DETAIL(dt.key))}
         className="w-full flex items-center justify-between px-5 py-3 text-xs font-medium text-brand border-t border-gray-100 hover:bg-orange-50 transition-colors rounded-b-xl"
       >
-        Configure
+        {canUpdate ? 'Configure' : 'View'}
         <ChevronRight size={14} />
       </button>
     </div>
